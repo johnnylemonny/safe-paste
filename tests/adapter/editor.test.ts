@@ -10,7 +10,7 @@ import {
 
 describe('Adapter: Editor Recognition & Event Helpers', () => {
   const supportedPaths = ['/org/repo/issues/new', '/org/repo/issues/42', '/org/repo/pull/42', '/org/repo/pull/42/files'];
-  const unsupportedPaths = ['', '/', 'blank', 'about:blank', '/settings/profile', '/org/repo/settings', '/org/repo', '/org/repo/discussions/42', '/org/repo/releases/new', '/org/repo/issues-archive', '/issues/123'];
+  const unsupportedPaths = ['', '/', 'blank', 'about:blank', '/settings/profile', '/org/repo/settings', '/org/repo', '/org/repo/discussions/42', '/org/repo/releases/new', '/org/repo/commit/abc123', '/org/repo/commits/main', '/org/repo/issues-archive', '/issues/123'];
 
   describe('isGitHubIssuePage', () => {
     it('accepts issue and pull request paths and rejects unrelated or unconfigured paths', () => {

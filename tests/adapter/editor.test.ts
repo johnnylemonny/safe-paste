@@ -9,130 +9,63 @@ import {
 } from '../../src/adapter/editor';
 
 describe('Adapter: Editor Recognition & Event Helpers', () => {
+  const supportedPaths = ['/org/repo/issues/new', '/org/repo/issues/42', '/org/repo/pull/42', '/org/repo/pull/42/files'];
+  const unsupportedPaths = ['', '/', 'blank', 'about:blank', '/settings/profile', '/org/repo/settings', '/org/repo', '/org/repo/discussions/42', '/org/repo/releases/new', '/org/repo/issues-archive', '/issues/123'];
+
   describe('isGitHubIssuePage', () => {
-    it('matches GitHub issue and pull request URLs', () => {
-      expect(isGitHubIssuePage('/necoz-oss/safe-paste/issues/6')).toBe(true);
-      expect(isGitHubIssuePage('/necoz-oss/safe-paste/issues/new')).toBe(true);
-      expect(isGitHubIssuePage('/necoz-oss/safe-paste/issues')).toBe(true);
-      expect(isGitHubIssuePage('/necoz-oss/safe-paste/pull/13')).toBe(true);
-      expect(isGitHubIssuePage('/org/repo/issues/100?tab=comments')).toBe(true);
-    });
-
-    it('rejects URLs outside of issue and pull request scope', () => {
-      expect(isGitHubIssuePage('/necoz-oss/safe-paste/settings')).toBe(false);
-      expect(isGitHubIssuePage('/necoz-oss/safe-paste')).toBe(false);
-      expect(isGitHubIssuePage('/settings/profile')).toBe(false);
-      expect(isGitHubIssuePage('/necoz-oss/safe-paste/issues-archive')).toBe(false);
-      expect(isGitHubIssuePage('/issues/123')).toBe(false);
-    });
-
-    it('allows blank or unconfigured location for tests by default', () => {
-      expect(isGitHubIssuePage('')).toBe(true);
-      expect(isGitHubIssuePage('/')).toBe(true);
+    it('accepts issue and pull request paths and rejects unrelated or unconfigured paths', () => {
+      for (const path of [...supportedPaths, '/org/repo/issues', '/org/repo/issues/42?tab=comments']) {
+        expect(isGitHubIssuePage(path), path).toBe(true);
+      }
+      for (const path of unsupportedPaths) {
+        expect(isGitHubIssuePage(path), path).toBe(false);
+      }
+      expect(isGitHubIssuePage()).toBe(false);
     });
   });
 
   describe('isSupportedGitHubEditor', () => {
-    it('identifies GitHub issue and comment textareas by selector matching', () => {
-      for (const selector of SUPPORTED_GITHUB_EDITOR_SELECTORS) {
-        const mockTextarea = {
-          tagName: 'TEXTAREA',
-          matches: (sel: string) => sel === selector,
-        };
-        expect(isSupportedGitHubEditor(mockTextarea)).toBe(true);
+    const fallbackEditors = [
+      { id: 'issue_body' },
+      { name: 'issue[body]' },
+      { id: 'new_comment_field' },
+      { name: 'comment[body]' },
+      { className: 'form-control js-comment-field js-paste-markdown' },
+    ].map((attributes) => ({ tagName: 'TEXTAREA', ...attributes }));
+
+    const classicEditors = SUPPORTED_GITHUB_EDITOR_SELECTORS.map((matched) => ({
+      tagName: 'TEXTAREA',
+      matches: (selector: string) => selector === matched,
+    }));
+    const modernEditors = MODERN_GITHUB_EDITOR_CONTAINER_SELECTORS.map((matched) => ({
+      tagName: 'TEXTAREA',
+      matches: () => false,
+      closest: (selector: string) => selector === matched ? {} : null,
+    }));
+
+    it.each([...classicEditors, ...fallbackEditors, ...modernEditors])(
+      'scopes each supported selector to issue and pull request pages: %o',
+      (editor) => {
+        for (const path of supportedPaths) {
+          expect(isSupportedGitHubEditor(editor, path), path).toBe(true);
+        }
+        for (const path of unsupportedPaths) {
+          expect(isSupportedGitHubEditor(editor, path), path).toBe(false);
+        }
+        expect(isSupportedGitHubEditor(editor)).toBe(false);
       }
-    });
+    );
 
-    it('identifies modern GitHub CommentBox textareas inside verified containers', () => {
-      // Modern Primer CommentBox with dynamic ID and Primer class (as reported on /issues/6)
-      const modernEditor = {
-        tagName: 'TEXTAREA',
-        id: '_r_41_',
-        className: 'prc-Textarea-TextArea-snlco',
-        matches: () => false,
-        closest: (selector: string) =>
-          selector === '[class*="CommentBox"]' ? { className: 'CommentBox_I-i-2w2x' } : null,
-      };
-      expect(isSupportedGitHubEditor(modernEditor)).toBe(true);
-
-      for (const containerSelector of MODERN_GITHUB_EDITOR_CONTAINER_SELECTORS) {
-        const textareaInContainer = {
-          tagName: 'TEXTAREA',
-          id: '_r_dynamic_',
-          matches: () => false,
-          closest: (selector: string) => (selector === containerSelector ? {} : null),
-        };
-        expect(isSupportedGitHubEditor(textareaInContainer)).toBe(true);
+    it('rejects unrelated textareas and non-textarea targets on supported pages', () => {
+      for (const target of [
+        { tagName: 'TEXTAREA', name: 'post_body' },
+        { tagName: 'TEXTAREA', className: 'generic-comment-box' },
+        { tagName: 'INPUT', name: 'issue[body]' },
+        { tagName: 'DIV', className: 'js-comment-field' },
+        null, undefined, {},
+      ]) {
+        expect(isSupportedGitHubEditor(target, supportedPaths[0])).toBe(false);
       }
-    });
-
-    it('rejects modern CommentBox textareas when located on a non-issue page', () => {
-      const modernEditor = {
-        tagName: 'TEXTAREA',
-        id: '_r_41_',
-        className: 'prc-Textarea-TextArea-snlco',
-        matches: () => false,
-        closest: (selector: string) =>
-          selector === '[class*="CommentBox"]' ? { className: 'CommentBox_I-i-2w2x' } : null,
-      };
-
-      // Explicit pathname outside issue scope
-      expect(isSupportedGitHubEditor(modernEditor, '/settings/profile')).toBe(false);
-      expect(isSupportedGitHubEditor(modernEditor, '/necoz-oss/safe-paste/settings')).toBe(false);
-
-      // Environment window.location mock
-      const globalScope = globalThis as unknown as {
-        window?: { location?: { pathname?: string | undefined } | undefined } | undefined;
-      };
-      const originalWindow = globalScope.window;
-      try {
-        globalScope.window = {
-          location: { pathname: '/settings/profile' },
-        };
-        expect(isSupportedGitHubEditor(modernEditor)).toBe(false);
-      } finally {
-        globalScope.window = originalWindow;
-      }
-    });
-
-    it('identifies textareas by exact name, id, and class attributes via fallback', () => {
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', name: 'issue[body]' })).toBe(true);
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', id: 'issue_body' })).toBe(true);
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', name: 'comment[body]' })).toBe(true);
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', id: 'new_comment_field' })).toBe(true);
-      expect(
-        isSupportedGitHubEditor({
-          tagName: 'TEXTAREA',
-          className: 'form-control js-comment-field js-paste-markdown',
-        })
-      ).toBe(true);
-    });
-
-    it('rejects generic or unrelated textareas outside the strict allowlist', () => {
-      // Formerly accepted by broad substring matching, now strictly rejected
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', name: 'post_body' })).toBe(false);
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', name: 'user[bio]' })).toBe(false);
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', name: 'repo[description]' })).toBe(false);
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', id: 'commit_comment_body' })).toBe(false);
-      expect(isSupportedGitHubEditor({ tagName: 'TEXTAREA', className: 'generic-comment-box' })).toBe(false);
-    });
-
-    it('rejects input elements, contenteditables, and other tags', () => {
-      const titleInput = {
-        tagName: 'INPUT',
-        name: 'issue[title]',
-      };
-      expect(isSupportedGitHubEditor(titleInput)).toBe(false);
-
-      const div = {
-        tagName: 'DIV',
-        className: 'js-comment-field',
-      };
-      expect(isSupportedGitHubEditor(div)).toBe(false);
-
-      expect(isSupportedGitHubEditor(null)).toBe(false);
-      expect(isSupportedGitHubEditor(undefined)).toBe(false);
-      expect(isSupportedGitHubEditor({})).toBe(false);
     });
   });
 

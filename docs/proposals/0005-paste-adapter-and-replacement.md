@@ -25,12 +25,14 @@ The Adapter layer coordinates browser events, transient in-memory paste sessions
 - Untrusted (`isTrusted === false`) or unsupported element events are immediately ignored.
 
 ### 2.2 Strict Supported Editor Allowlist
-- To prevent accidentally inspecting unrelated text fields or search boxes, editor recognition uses a strict allowlist limited to GitHub issue descriptions and issue comments:
+- Editor recognition requires an issue or pull request path (`/<owner>/<repo>/issues` or `/<owner>/<repo>/pull`, including subpaths) and a supported textarea selector:
   - `textarea#issue_body`
   - `textarea[name="issue[body]"]`
   - `textarea#new_comment_field`
   - `textarea[name="comment[body]"]`
   - `textarea.js-comment-field`
+- It also recognizes textareas inside `CommentBox`, `.timeline-comment`, or `.js-comment-form` containers on those paths. This covers matching issue descriptions and comments and pull request discussion or review comment editors; it does not guarantee that every GitHub editor uses these selectors.
+- Repository, settings, discussion, release, and other paths are excluded, as are non-textarea editors. The page check is path-based and does not distinguish individual surfaces within an allowed issue or pull request path.
 - Broad fallback heuristics (such as matching arbitrary names containing `body` or `comment`) are excluded.
 - Document-level event delegation dynamically supports all compliant textareas without `MutationObserver` overhead.
 

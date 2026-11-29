@@ -1,5 +1,5 @@
 import { dismissWarningBanner, mountWarningBanner } from '../ui';
-import { PasteSessionCoordinator } from './coordinator';
+import { attachCoordinatorLifecycle, PasteSessionCoordinator } from './coordinator';
 
 /**
  * Initializes SafePaste on GitHub pages:
@@ -7,9 +7,9 @@ import { PasteSessionCoordinator } from './coordinator';
  * 2. Runs pure client-side detection over pasted plaintext.
  * 3. Mounts an accessible warning banner when findings are present.
  * 4. Enables one-click safe redaction without modifying GitHub textarea rendering.
- * 5. Automatically dismisses stale warning banners when a session is invalidated (e.g. clean paste).
+ * 5. Automatically dismisses stale warning banners when a session is invalidated (e.g. clean paste, navigation, or teardown).
  */
-export function initSafePaste(): () => void {
+export function initSafePaste(root: Document | HTMLElement = document): () => void {
   const coordinator = new PasteSessionCoordinator({
     onFindings: (session) => {
       mountWarningBanner({
@@ -23,15 +23,7 @@ export function initSafePaste(): () => void {
     },
   });
 
-  const listener = (event: Event) => {
-    coordinator.handlePasteEvent(event as ClipboardEvent);
-  };
-
-  document.addEventListener('paste', listener, { capture: true });
-
-  return () => {
-    document.removeEventListener('paste', listener, { capture: true });
-  };
+  return attachCoordinatorLifecycle(coordinator, root);
 }
 
 // Auto-initialize when running inside the browser content script

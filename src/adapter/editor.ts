@@ -22,17 +22,12 @@ export function isGitHubIssuePage(pathname?: string): boolean {
     pathname ??
     (typeof window !== 'undefined' && window.location ? window.location.pathname : '');
 
-  // If running outside browser or location is unconfigured/root/blank, allow for tests
-  if (!path || path === '/' || path === 'blank' || path === 'about:blank') {
-    return true;
-  }
-
   return /^\/[^/]+\/[^/]+\/(?:issues|pull)(?:\/|\?|#|$)/i.test(path);
 }
 
 /**
  * Validates if a target element is a supported GitHub textarea editor
- * restricted strictly to GitHub issue descriptions and issue comments.
+ * restricted to issue and pull request pages.
  */
 export function isSupportedGitHubEditor(
   target: unknown,
@@ -43,7 +38,7 @@ export function isSupportedGitHubEditor(
   }
 
   const el = target as Partial<HTMLTextAreaElement>;
-  if (el.tagName !== 'TEXTAREA') {
+  if (el.tagName !== 'TEXTAREA' || !isGitHubIssuePage(pathname)) {
     return false;
   }
 
@@ -70,13 +65,11 @@ export function isSupportedGitHubEditor(
     }
   }
 
-  // 2. Check modern React/Primer CommentBox inside issue/PR page scope
-  if (isGitHubIssuePage(pathname)) {
-    if (typeof el.closest === 'function') {
-      for (const containerSelector of MODERN_GITHUB_EDITOR_CONTAINER_SELECTORS) {
-        if (el.closest(containerSelector)) {
-          return true;
-        }
+  // 2. Check modern React/Primer CommentBox containers
+  if (typeof el.closest === 'function') {
+    for (const containerSelector of MODERN_GITHUB_EDITOR_CONTAINER_SELECTORS) {
+      if (el.closest(containerSelector)) {
+        return true;
       }
     }
   }

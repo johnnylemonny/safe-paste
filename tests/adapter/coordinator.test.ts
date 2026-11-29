@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PasteSessionCoordinator } from '../../src/adapter/coordinator';
 import type { PasteSessionInfo } from '../../src/adapter/session';
 import type { DetectionResult } from '../../src/core/types';
@@ -49,6 +49,22 @@ function createMockPasteEvent(
 const waitForDeferredTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 describe('Adapter: PasteSessionCoordinator', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', { location: { pathname: '/org/repo/issues/42' } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('does not read clipboard data for unsupported pages or targets', () => {
+    const coordinator = new PasteSessionCoordinator();
+    const readClipboard = vi.fn();
+    const event = { isTrusted: true, target: createMockEditor(), get clipboardData() { readClipboard(); return null; } } as unknown as ClipboardEvent;
+    vi.stubGlobal('window', { location: { pathname: '/org/repo/settings' } });
+    coordinator.handlePasteEvent(event);
+    vi.stubGlobal('window', { location: { pathname: '/org/repo/issues/42' } });
+    coordinator.handlePasteEvent({ isTrusted: true, target: { tagName: 'INPUT' }, get clipboardData() { readClipboard(); return null; } } as unknown as ClipboardEvent);
+    expect(readClipboard).not.toHaveBeenCalled();
+  });
+
   it('processes trusted paste on supported editor without calling preventDefault and yields safe sessionInfo', async () => {
     const editor = createMockEditor('Header: ');
     editor.selectionStart = 8;

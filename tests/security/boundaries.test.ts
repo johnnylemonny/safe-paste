@@ -125,11 +125,12 @@ describe('Security & Privacy Boundaries (MVP)', () => {
     }
   });
 
-  it('verifies built bundle does not include network or persistent storage APIs', () => {
+  it('verifies built bundle exists and does not include network or persistent storage APIs', () => {
     const distBundle = path.resolve(__dirname, '../../dist/content-script.js');
-    if (!fs.existsSync(distBundle)) {
-      return; // Skip if dist is not yet built
-    }
+    expect(
+      fs.existsSync(distBundle),
+      'Built bundle dist/content-script.js is missing. Run "npm run build" before running tests.'
+    ).toBe(true);
 
     const bundleContent = fs.readFileSync(distBundle, 'utf-8');
     const forbiddenInBundle = [

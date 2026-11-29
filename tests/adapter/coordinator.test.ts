@@ -133,6 +133,7 @@ describe('Adapter: PasteSessionCoordinator', () => {
     expect(session?.status).toBe('active');
     expect(session?.targetRange).toEqual({ start: 8, end: 8 + pastedText.length });
     expect(session?.snapshotValue).toBe(`Header: ${pastedText}`);
+    expect(session).not.toHaveProperty('pastedText');
 
     // Now execute redaction using sessionInfo
     if (sessionInfoReceived) {
@@ -141,7 +142,6 @@ describe('Adapter: PasteSessionCoordinator', () => {
       expect(editor.value).toBe('Header: [REDACTED_PAT]_123');
       expect(session?.status).toBe('redacted');
       // Sensitive data must be cleared from the session upon redaction completion
-      expect(session?.pastedText).toBe('');
       expect(session?.snapshotValue).toBe('');
     }
   });
@@ -175,7 +175,7 @@ describe('Adapter: PasteSessionCoordinator', () => {
 
     const session1 = coordinator.getActiveSession(editor);
     expect(session1?.status).toBe('active');
-    expect(session1?.pastedText).toBe('secret1');
+    expect(session1?.snapshotValue).toBe('secret1');
 
     // 2nd paste: clean paste with no findings
     const { event: event2 } = createMockPasteEvent(editor, 'clean text');
@@ -183,7 +183,6 @@ describe('Adapter: PasteSessionCoordinator', () => {
 
     // Session 1 must be immediately dismissed and its sensitive data cleared synchronously on paste
     expect(session1?.status).toBe('dismissed');
-    expect(session1?.pastedText).toBe('');
     expect(session1?.snapshotValue).toBe('');
 
     editor.value = 'secret1clean text';
@@ -430,8 +429,8 @@ describe('Adapter: PasteSessionCoordinator', () => {
     expect(coordinator.getSessionById(s2.id)).toBeUndefined();
     expect(s1.status).toBe('dismissed');
     expect(s2.status).toBe('dismissed');
-    expect(s1.pastedText).toBe('');
     expect(s1.snapshotValue).toBe('');
+    expect(s2.snapshotValue).toBe('');
     expect(invalidated).toEqual([s1.id, s2.id]);
 
     // Repeated teardown is idempotent
@@ -714,5 +713,45 @@ describe('Adapter: PasteSessionCoordinator', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('releases snapshotValue when Core redaction fails (failure-closed path)', async () => {
+    const editor = createMockEditor('');
+    const coordinator = new PasteSessionCoordinator({
+      detectFn: () => ({
+        status: 'findings',
+        findings: [
+          {
+            id: 'f1',
+            category: 'github_pat_classic',
+            range: { start: 0, end: 6 },
+            mask: 'ghp_••••••••',
+            replacementText: '[REDACTED]',
+          },
+        ],
+      }),
+      redactFn: () => ({
+        success: false,
+        reason: 'invalid_range',
+        error: 'Invalid range',
+      }),
+    });
+
+    const { event } = createMockPasteEvent(editor, 'secret');
+    coordinator.handlePasteEvent(event);
+    editor.value = 'secret';
+    await waitForDeferredTask();
+
+    const session = coordinator.getActiveSession(editor)!;
+    expect(session.snapshotValue).toBe('secret');
+
+    const result = coordinator.executeRedaction(session.id);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.reason).toBe('stale');
+    }
+    expect(session.status).toBe('stale');
+    expect(session.snapshotValue).toBe('');
+    expect(editor.value).toBe('secret');
   });
 });

@@ -86,6 +86,10 @@ export class PasteSessionCoordinator {
 
   /**
    * Disposes any active sessions whose target editor is no longer connected to the DOM.
+   *
+   * Trade-off: SafePaste intentionally avoids a global MutationObserver on document.body
+   * to prevent per-mutation overhead on GitHub. Detached editors are bounded by the 60s TTL,
+   * navigation resets, teardown, pre-write `isConnected` checks, and pruning on subsequent pastes.
    */
   public disposeDetachedSessions(): void {
     for (const session of Array.from(this.sessionsById.values())) {

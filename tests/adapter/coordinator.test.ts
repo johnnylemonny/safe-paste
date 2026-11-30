@@ -3,6 +3,8 @@ import { initPasteAdapter, PasteSessionCoordinator } from '../../src/adapter/coo
 import { initSafePaste } from '../../src/adapter/content-script';
 import type { PasteSessionInfo } from '../../src/adapter/session';
 import type { DetectionResult } from '../../src/core/types';
+import { hasActiveWarningBanner } from '../../src/ui';
+import { createMockDocument, MockElement } from '../ui/helpers/mock-dom';
 
 function createMockEditor(initialValue = ''): HTMLTextAreaElement {
   const events: Event[] = [];
@@ -602,5 +604,115 @@ describe('Adapter: PasteSessionCoordinator', () => {
     cleanup();
     expect(listeners.get('paste')?.size).toBe(0);
     expect(listeners.get('turbo:visit')?.size).toBe(0);
+  });
+
+  it('cancels pending paste work when turbo:visit fires before detection or session creation', async () => {
+    const listeners = new Map<string, Set<(event: Event) => void>>();
+    const mockRoot = {
+      addEventListener(type: string, fn: (event: Event) => void) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(fn);
+      },
+      removeEventListener(type: string, fn: (event: Event) => void) {
+        listeners.get(type)?.delete(fn);
+      },
+      dispatch(type: string, event: Event) {
+        for (const fn of listeners.get(type) ?? []) {
+          fn(event);
+        }
+      },
+    };
+
+    let detectCalls = 0;
+    let findingsCalls = 0;
+    const cleanup = initPasteAdapter({
+      root: mockRoot as unknown as Document,
+      detectFn: () => {
+        detectCalls += 1;
+        return {
+          status: 'findings',
+          findings: [
+            {
+              id: 'f1',
+              category: 'github_pat_classic',
+              range: { start: 0, end: 6 },
+              mask: 'ghp_••••••••',
+              replacementText: '[REDACTED]',
+            },
+          ],
+        };
+      },
+      onFindings: () => {
+        findingsCalls += 1;
+      },
+    });
+
+    const editor = createMockEditor('');
+    const { event } = createMockPasteEvent(editor, 'secret');
+    mockRoot.dispatch('paste', event);
+    editor.value = 'secret';
+
+    // Fire navigation before the deferred macrotask executes
+    mockRoot.dispatch('turbo:visit', {} as Event);
+
+    await waitForDeferredTask();
+    expect(detectCalls).toBe(0);
+    expect(findingsCalls).toBe(0);
+
+    cleanup();
+  });
+
+  it('unmounts mounted warning banner and clears UI timers and keydown listeners on navigation', () => {
+    vi.useFakeTimers();
+    try {
+      const doc = createMockDocument();
+      const mockDocEl = doc as unknown as MockElement;
+      const addSpy = vi.spyOn(doc, 'addEventListener');
+      const removeSpy = vi.spyOn(doc, 'removeEventListener');
+      const container = new MockElement('div');
+      const editorElement = new MockElement('TEXTAREA') as MockElement & {
+        name?: string;
+        value: string;
+        selectionStart: number;
+        selectionEnd: number;
+        isConnected: boolean;
+      };
+      editorElement.name = 'issue[body]';
+      editorElement.value = '';
+      editorElement.selectionStart = 0;
+      editorElement.selectionEnd = 0;
+      editorElement.isConnected = true;
+      container.appendChild(editorElement);
+
+      const editor = editorElement as unknown as HTMLTextAreaElement;
+      const cleanup = initSafePaste(doc);
+
+      const syntheticPat = `ghp_${'a'.repeat(36)}`;
+      const { event } = createMockPasteEvent(editor, syntheticPat);
+      mockDocEl.dispatchEvent({ ...event, type: 'paste' } as unknown as { type: string });
+      editorElement.value = syntheticPat;
+
+      // Run deferred paste verification -> mounts warning banner
+      vi.advanceTimersByTime(0);
+
+      expect(hasActiveWarningBanner(editor)).toBe(true);
+      expect(container.children.length).toBe(2); // textarea + banner
+      expect(vi.getTimerCount()).toBe(2); // session TTL + banner auto-dismiss
+      const keydownAdditions = addSpy.mock.calls.filter(([type]) => type === 'keydown');
+      expect(keydownAdditions.length).toBe(1);
+      const registeredKeydownHandler = keydownAdditions[0]?.[1];
+
+      // Same-document navigation must unmount banner and clear all timers & UI listeners
+      mockDocEl.dispatchEvent({ type: 'turbo:visit' });
+
+      expect(hasActiveWarningBanner(editor)).toBe(false);
+      expect(container.children).toEqual([editorElement]);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(removeSpy).toHaveBeenCalledWith('keydown', registeredKeydownHandler);
+
+      cleanup();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

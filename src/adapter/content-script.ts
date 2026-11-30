@@ -10,10 +10,16 @@ import { attachCoordinatorLifecycle, PasteSessionCoordinator } from './coordinat
  * 5. Automatically dismisses stale warning banners when a session is invalidated (e.g. clean paste, navigation, or teardown).
  */
 export function initSafePaste(root: Document | HTMLElement = document): () => void {
+  const doc =
+    typeof (root as Document).createElement === 'function'
+      ? (root as Document)
+      : ((root as HTMLElement).ownerDocument ?? undefined);
+
   const coordinator = new PasteSessionCoordinator({
     onFindings: (session) => {
       mountWarningBanner({
         session,
+        ...(doc ? { doc } : {}),
         onRedact: (activeSession) => coordinator.executeRedaction(activeSession),
         onDismiss: (activeSession) => coordinator.dismissSession(activeSession),
       });

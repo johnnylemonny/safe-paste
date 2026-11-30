@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PasteSessionCoordinator } from '../../src/adapter/coordinator';
+import { initPasteAdapter, PasteSessionCoordinator } from '../../src/adapter/coordinator';
+import { initSafePaste } from '../../src/adapter/content-script';
 import type { PasteSessionInfo } from '../../src/adapter/session';
 import type { DetectionResult } from '../../src/core/types';
+import { hasActiveWarningBanner } from '../../src/ui';
+import { createMockDocument, MockElement } from '../ui/helpers/mock-dom';
 
 function createMockEditor(initialValue = ''): HTMLTextAreaElement {
   const events: Event[] = [];
@@ -367,5 +370,349 @@ describe('Adapter: PasteSessionCoordinator', () => {
     await waitForDeferredTask();
 
     expect(onFindingsCalled).toBe(false);
+  });
+
+  it('disposes pending paste callbacks, multiple active editors, and timers on idempotent disposeAll()', async () => {
+    const editor1 = createMockEditor('');
+    const editor2 = createMockEditor('');
+    const editorPending = createMockEditor('');
+    const invalidated: string[] = [];
+    let detectCalls = 0;
+
+    const mockFindings = [
+      {
+        id: 'f1',
+        category: 'github_pat_classic' as const,
+        range: { start: 0, end: 6 },
+        mask: 'ghp_••••••••',
+        replacementText: '[REDACTED]',
+      },
+    ];
+
+    const coordinator = new PasteSessionCoordinator({
+      detectFn: () => {
+        detectCalls += 1;
+        return { status: 'findings', findings: mockFindings };
+      },
+      onSessionInvalidated: (id) => {
+        invalidated.push(id);
+      },
+    });
+
+    const { event: e1 } = createMockPasteEvent(editor1, 'secret1');
+    coordinator.handlePasteEvent(e1);
+    editor1.value = 'secret1';
+
+    const { event: e2 } = createMockPasteEvent(editor2, 'secret2');
+    coordinator.handlePasteEvent(e2);
+    editor2.value = 'secret2';
+
+    await waitForDeferredTask();
+
+    const s1 = coordinator.getActiveSession(editor1)!;
+    const s2 = coordinator.getActiveSession(editor2)!;
+    expect(s1.status).toBe('active');
+    expect(s2.status).toBe('active');
+
+    // Queue a 3rd pending paste that has not resolved yet
+    const { event: e3 } = createMockPasteEvent(editorPending, 'secret3');
+    coordinator.handlePasteEvent(e3);
+    editorPending.value = 'secret3';
+    expect(coordinator.getPendingCount()).toBe(1);
+
+    // First teardown
+    coordinator.disposeAll();
+    expect(coordinator.isDisposed()).toBe(true);
+    expect(coordinator.getPendingCount()).toBe(0);
+    expect(coordinator.getActiveSession(editor1)).toBeUndefined();
+    expect(coordinator.getActiveSession(editor2)).toBeUndefined();
+    expect(coordinator.getSessionById(s1.id)).toBeUndefined();
+    expect(coordinator.getSessionById(s2.id)).toBeUndefined();
+    expect(s1.status).toBe('dismissed');
+    expect(s2.status).toBe('dismissed');
+    expect(s1.pastedText).toBe('');
+    expect(s1.snapshotValue).toBe('');
+    expect(invalidated).toEqual([s1.id, s2.id]);
+
+    // Repeated teardown is idempotent
+    coordinator.disposeAll();
+    expect(invalidated).toEqual([s1.id, s2.id]);
+
+    // Pending paste must not run after teardown
+    await waitForDeferredTask();
+    expect(detectCalls).toBe(2);
+    expect(coordinator.getActiveSession(editorPending)).toBeUndefined();
+
+    // Redaction and new pastes are rejected after teardown
+    const redactRes = coordinator.executeRedaction(s1.id);
+    expect(redactRes.success).toBe(false);
+    const { event: e4 } = createMockPasteEvent(editor1, 'secret4');
+    coordinator.handlePasteEvent(e4);
+    await waitForDeferredTask();
+    expect(detectCalls).toBe(2);
+  });
+
+  it('prunes detached editors and rejects stale redaction on detached targets', async () => {
+    const editor = createMockEditor('');
+    const invalidated: string[] = [];
+    const coordinator = new PasteSessionCoordinator({
+      detectFn: () => ({
+        status: 'findings',
+        findings: [
+          {
+            id: 'f1',
+            category: 'github_pat_classic',
+            range: { start: 0, end: 6 },
+            mask: 'ghp_••••••••',
+            replacementText: '[REDACTED]',
+          },
+        ],
+      }),
+      onSessionInvalidated: (id) => {
+        invalidated.push(id);
+      },
+    });
+
+    const { event } = createMockPasteEvent(editor, 'secret');
+    coordinator.handlePasteEvent(event);
+    editor.value = 'secret';
+    await waitForDeferredTask();
+
+    const session = coordinator.getActiveSession(editor)!;
+    expect(session.status).toBe('active');
+
+    // Detach editor from DOM
+    (editor as { isConnected: boolean }).isConnected = false;
+
+    const result = coordinator.executeRedaction(session.id);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.reason).toBe('editor_detached');
+    }
+    expect(coordinator.getSessionById(session.id)).toBeUndefined();
+    expect(coordinator.getActiveSession(editor)).toBeUndefined();
+    expect(session.snapshotValue).toBe('');
+
+    // Detached active sessions are also pruned with invalidation callback via disposeDetachedSessions()
+    const editor2 = createMockEditor('');
+    const { event: event2 } = createMockPasteEvent(editor2, 'secret');
+    coordinator.handlePasteEvent(event2);
+    editor2.value = 'secret';
+    await waitForDeferredTask();
+
+    const session2 = coordinator.getActiveSession(editor2)!;
+    (editor2 as { isConnected: boolean }).isConnected = false;
+    coordinator.disposeDetachedSessions();
+
+    expect(coordinator.getSessionById(session2.id)).toBeUndefined();
+    expect(coordinator.getActiveSession(editor2)).toBeUndefined();
+    expect(session2.snapshotValue).toBe('');
+    expect(invalidated).toEqual([session2.id]);
+  });
+
+  it('resets active sessions on same-document GitHub navigation and cleans up on initPasteAdapter teardown', async () => {
+    const listeners = new Map<string, Set<(event: Event) => void>>();
+    const mockRoot = {
+      addEventListener(type: string, fn: (event: Event) => void) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(fn);
+      },
+      removeEventListener(type: string, fn: (event: Event) => void) {
+        listeners.get(type)?.delete(fn);
+      },
+      dispatch(type: string, event: Event) {
+        for (const fn of listeners.get(type) ?? []) {
+          fn(event);
+        }
+      },
+    };
+
+    const invalidated: string[] = [];
+    const findingsReceived: PasteSessionInfo[] = [];
+
+    const cleanup = initPasteAdapter({
+      root: mockRoot as unknown as Document,
+      detectFn: () => ({
+        status: 'findings',
+        findings: [
+          {
+            id: 'f1',
+            category: 'github_pat_classic',
+            range: { start: 0, end: 6 },
+            mask: 'ghp_••••••••',
+            replacementText: '[REDACTED]',
+          },
+        ],
+      }),
+      onFindings: (info) => findingsReceived.push(info),
+      onSessionInvalidated: (id) => invalidated.push(id),
+    });
+
+    const editor = createMockEditor('');
+    const { event: paste1 } = createMockPasteEvent(editor, 'secret');
+    mockRoot.dispatch('paste', paste1);
+    editor.value = 'secret';
+    await waitForDeferredTask();
+
+    expect(findingsReceived.length).toBe(1);
+
+    // Simulate Turbo SPA navigation on GitHub
+    mockRoot.dispatch('turbo:visit', {} as Event);
+    expect(invalidated).toEqual([findingsReceived[0]!.sessionId]);
+
+    // Paste still works on the new page after SPA navigation
+    const editor2 = createMockEditor('');
+    const { event: paste2 } = createMockPasteEvent(editor2, 'secret');
+    mockRoot.dispatch('paste', paste2);
+    editor2.value = 'secret';
+    await waitForDeferredTask();
+    expect(findingsReceived.length).toBe(2);
+
+    // Full teardown cleans up active session and removes listeners (idempotent)
+    cleanup();
+    cleanup();
+    expect(invalidated).toEqual([
+      findingsReceived[0]!.sessionId,
+      findingsReceived[1]!.sessionId,
+    ]);
+
+    const editor3 = createMockEditor('');
+    const { event: paste3 } = createMockPasteEvent(editor3, 'secret');
+    mockRoot.dispatch('paste', paste3);
+    editor3.value = 'secret';
+    await waitForDeferredTask();
+    expect(findingsReceived.length).toBe(2);
+  });
+
+  it('wires teardown cleanup into initSafePaste', () => {
+    const listeners = new Map<string, Set<(event: Event) => void>>();
+    const mockRoot = {
+      addEventListener(type: string, fn: (event: Event) => void) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(fn);
+      },
+      removeEventListener(type: string, fn: (event: Event) => void) {
+        listeners.get(type)?.delete(fn);
+      },
+    };
+
+    const cleanup = initSafePaste(mockRoot as unknown as Document);
+    expect(listeners.get('paste')?.size).toBe(1);
+    expect(listeners.get('turbo:visit')?.size).toBe(1);
+
+    cleanup();
+    cleanup();
+    expect(listeners.get('paste')?.size).toBe(0);
+    expect(listeners.get('turbo:visit')?.size).toBe(0);
+  });
+
+  it('cancels pending paste work when turbo:visit fires before detection or session creation', async () => {
+    const listeners = new Map<string, Set<(event: Event) => void>>();
+    const mockRoot = {
+      addEventListener(type: string, fn: (event: Event) => void) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(fn);
+      },
+      removeEventListener(type: string, fn: (event: Event) => void) {
+        listeners.get(type)?.delete(fn);
+      },
+      dispatch(type: string, event: Event) {
+        for (const fn of listeners.get(type) ?? []) {
+          fn(event);
+        }
+      },
+    };
+
+    let detectCalls = 0;
+    let findingsCalls = 0;
+    const cleanup = initPasteAdapter({
+      root: mockRoot as unknown as Document,
+      detectFn: () => {
+        detectCalls += 1;
+        return {
+          status: 'findings',
+          findings: [
+            {
+              id: 'f1',
+              category: 'github_pat_classic',
+              range: { start: 0, end: 6 },
+              mask: 'ghp_••••••••',
+              replacementText: '[REDACTED]',
+            },
+          ],
+        };
+      },
+      onFindings: () => {
+        findingsCalls += 1;
+      },
+    });
+
+    const editor = createMockEditor('');
+    const { event } = createMockPasteEvent(editor, 'secret');
+    mockRoot.dispatch('paste', event);
+    editor.value = 'secret';
+
+    // Fire navigation before the deferred macrotask executes
+    mockRoot.dispatch('turbo:visit', {} as Event);
+
+    await waitForDeferredTask();
+    expect(detectCalls).toBe(0);
+    expect(findingsCalls).toBe(0);
+
+    cleanup();
+  });
+
+  it('unmounts mounted warning banner and clears UI timers and keydown listeners on navigation', () => {
+    vi.useFakeTimers();
+    try {
+      const doc = createMockDocument();
+      const mockDocEl = doc as unknown as MockElement;
+      const addSpy = vi.spyOn(doc, 'addEventListener');
+      const removeSpy = vi.spyOn(doc, 'removeEventListener');
+      const container = new MockElement('div');
+      const editorElement = new MockElement('TEXTAREA') as MockElement & {
+        name?: string;
+        value: string;
+        selectionStart: number;
+        selectionEnd: number;
+        isConnected: boolean;
+      };
+      editorElement.name = 'issue[body]';
+      editorElement.value = '';
+      editorElement.selectionStart = 0;
+      editorElement.selectionEnd = 0;
+      editorElement.isConnected = true;
+      container.appendChild(editorElement);
+
+      const editor = editorElement as unknown as HTMLTextAreaElement;
+      const cleanup = initSafePaste(doc);
+
+      const syntheticPat = `ghp_${'a'.repeat(36)}`;
+      const { event } = createMockPasteEvent(editor, syntheticPat);
+      mockDocEl.dispatchEvent({ ...event, type: 'paste' } as unknown as { type: string });
+      editorElement.value = syntheticPat;
+
+      // Run deferred paste verification -> mounts warning banner
+      vi.advanceTimersByTime(0);
+
+      expect(hasActiveWarningBanner(editor)).toBe(true);
+      expect(container.children.length).toBe(2); // textarea + banner
+      expect(vi.getTimerCount()).toBe(2); // session TTL + banner auto-dismiss
+      const keydownAdditions = addSpy.mock.calls.filter(([type]) => type === 'keydown');
+      expect(keydownAdditions.length).toBe(1);
+      const registeredKeydownHandler = keydownAdditions[0]?.[1];
+
+      // Same-document navigation must unmount banner and clear all timers & UI listeners
+      mockDocEl.dispatchEvent({ type: 'turbo:visit' });
+
+      expect(hasActiveWarningBanner(editor)).toBe(false);
+      expect(container.children).toEqual([editorElement]);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(removeSpy).toHaveBeenCalledWith('keydown', registeredKeydownHandler);
+
+      cleanup();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

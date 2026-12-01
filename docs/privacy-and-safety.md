@@ -63,7 +63,8 @@ SafePaste provides assistive safety checks; it does not claim to offer guarantee
 - SafePaste uses a **non-intrusive, capture-phase listener** that does *not* prevent or block native browser pasting.
 - Consequently, pasted text lands in GitHub's `<textarea>` natively before redaction is applied:
   - GitHub's local editor listeners (such as draft autosave or local history) receive the pasted text upon paste.
-  - Applying redaction safely substitutes the text in the editor via native range replacement and dispatches an `input` event to re-sync GitHub's preview and draft state.
+  - Applying redaction safely substitutes the text in the editor via direct `.value` assignment (`editor.value = newValue`) and dispatches an `input` event to re-sync GitHub's preview and draft state.
+  - **Observed browser history behavior (Microsoft Edge `158.0.4370.45`, 64-bit):** Direct `editor.value` assignment resets the textarea's native undo/redo stack—after clicking **Redact**, `Ctrl+Z` / `Ctrl+Y` shortcuts do not undo the redaction or restore the pasted token.
   - If a secret is pasted, it must still be redacted *before* the issue, pull request, or comment is published or submitted.
 
 ### 3.2 Detection is Best-Effort

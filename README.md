@@ -14,6 +14,8 @@ A Necoz community project: **Small. Simple. Useful.**
 - **Excluded surfaces:** Issue/PR title inputs, Discussions, Releases, Commit comments, Settings, and non-GitHub sites are intentionally ignored.
 - **Supported tokens:** GitHub Classic PATs (`ghp_...`) and Fine-grained PATs (`github_pat_...`).
 - **Best-effort & non-blocking:** Native paste lands in the editor immediately without blocking typing or submission. Subsequent manual edits are not scanned.
+- **Native undo/redo after redaction:** Replacing text via **Redact** (`[REDACTED_GITHUB_PAT]`) resets the textarea's native undo/redo stack in tested Chromium/Edge behavior (`Ctrl+Z` / `Ctrl+Y` do not revert redaction or restore the pasted token).
+- **Browser validation status:** Manually verified on **Microsoft Edge `158.0.4370.45` (64-bit)** on a live GitHub Issue editor. Google Chrome and other browsers have not yet been manually validated.
 - **Redaction is not revocation:** Redacting a token in a text box does **not** revoke it on GitHub. If a real token was exposed or submitted, revoke and rotate it immediately in GitHub Settings.
 
 ## Development

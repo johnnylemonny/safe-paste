@@ -9,7 +9,6 @@ export interface PasteSession {
   readonly editor: HTMLTextAreaElement;
   readonly createdAt: number;
   readonly ttlMs: number;
-  pastedText: string;
   readonly targetRange: { readonly start: number; readonly end: number };
   snapshotValue: string;
   readonly findings: readonly Finding[];
@@ -34,7 +33,6 @@ export function generateSessionId(): string {
 
 export function createPasteSession(params: {
   editor: HTMLTextAreaElement;
-  pastedText: string;
   targetRange: { start: number; end: number };
   snapshotValue: string;
   findings: readonly Finding[];
@@ -46,7 +44,6 @@ export function createPasteSession(params: {
     editor: params.editor,
     createdAt: params.createdAt ?? Date.now(),
     ttlMs: params.ttlMs ?? DEFAULT_SESSION_TTL_MS,
-    pastedText: params.pastedText,
     targetRange: params.targetRange,
     snapshotValue: params.snapshotValue,
     findings: params.findings,
@@ -55,8 +52,19 @@ export function createPasteSession(params: {
 }
 
 /**
- * Disposes a session, transitioning its status and releasing sensitive in-memory
- * strings (pastedText and snapshotValue) immediately.
+ * Derives the pasted slice on demand from the single retained snapshotValue
+ * without storing a duplicate pastedText copy in the session.
+ */
+export function getSessionPastedText(session: PasteSession): string {
+  if (session.status !== 'active') {
+    return '';
+  }
+  return session.snapshotValue.slice(session.targetRange.start, session.targetRange.end);
+}
+
+/**
+ * Disposes a session, transitioning its status and releasing the transient
+ * in-memory snapshot reference immediately.
  */
 export function disposePasteSession(
   session: PasteSession,
@@ -65,7 +73,6 @@ export function disposePasteSession(
   if (session.status === 'active') {
     session.status = status;
   }
-  session.pastedText = '';
   session.snapshotValue = '';
 }
 

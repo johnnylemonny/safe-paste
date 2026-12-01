@@ -45,12 +45,13 @@ The Adapter layer coordinates browser events, transient in-memory paste sessions
   - A transient `PasteSession` is created with a finite lifetime (default: 60s TTL).
 
 ### 2.4 Centralized Session Lifecycle, Invalidation & Disposal
-- **Immediate Invalidation on New Paste:** Every new supported paste event immediately cancels any pending callbacks and disposes any previous active session on that editor, regardless of whether the new paste produces findings.
-- **Sensitive Data Release:** To uphold the Zero Secret Retention principle, sensitive in-memory strings (`pastedText` and `snapshotValue`) are zeroed out (`''`) immediately upon:
+- **Immediate Invalidation on New Paste:** Every new supported paste event immediately cancels any pending callbacks (releasing captured strings) and disposes any previous active session on that editor, regardless of whether the new paste produces findings.
+- **Single-Snapshot Transient Retention & Release:** An active `PasteSession` retains only a single `snapshotValue` string (deriving the pasted slice on demand from `targetRange` during redaction rather than storing a duplicate `pastedText` copy). `snapshotValue` is cleared (`''`) immediately upon:
   - TTL expiration (default: 60 seconds)
   - Explicit dismissal (`[Dismiss]`, `Escape`)
-  - Redaction completion (success or stale error)
-  - Superseding paste
+  - Redaction completion (success or stale/failure)
+  - Superseding paste, detached editor pruning, same-document navigation, or coordinator teardown
+  (Note: clearing JS references enables garbage collection but does not guarantee immediate physical memory erasure.)
 - **Safe Consumer Boundaries:** Downstream UI consumers receive only safe finding metadata and a session identifier (`PasteSessionInfo: { sessionId, editor, findings }`), never raw pasted text or editor snapshots.
 - **Strict Redaction Ownership:** Only the currently active session for an editor can execute redaction.
 

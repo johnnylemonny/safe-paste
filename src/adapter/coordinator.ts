@@ -6,6 +6,7 @@ import { applyRedactionToEditor, type ReplacementResult } from './replacement';
 import {
   createPasteSession,
   disposePasteSession,
+  getSessionPastedText,
   type PasteSession,
   type PasteSessionInfo,
   type SessionStatus,
@@ -25,10 +26,15 @@ export type SessionTarget =
   | PasteSession
   | PasteSessionInfo;
 
+interface PendingPasteWork {
+  readonly timer: ReturnType<typeof setTimeout>;
+  readonly cancel: () => void;
+}
+
 export class PasteSessionCoordinator {
   private readonly activeSessions = new WeakMap<HTMLTextAreaElement, PasteSession>();
   private readonly sessionsById = new Map<string, PasteSession>();
-  private readonly pendingTimeouts = new Map<HTMLTextAreaElement, ReturnType<typeof setTimeout>>();
+  private readonly pendingTimeouts = new Map<HTMLTextAreaElement, PendingPasteWork>();
   private readonly sessionTtlTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
   private disposed = false;
 
@@ -105,8 +111,8 @@ export class PasteSessionCoordinator {
    * permanently disabling the coordinator (e.g. on same-document navigation).
    */
   public resetSessions(): void {
-    for (const timer of this.pendingTimeouts.values()) {
-      clearTimeout(timer);
+    for (const pending of this.pendingTimeouts.values()) {
+      pending.cancel();
     }
     this.pendingTimeouts.clear();
 
@@ -153,9 +159,9 @@ export class PasteSessionCoordinator {
 
     // 3. Centralized immediate invalidation on new supported paste:
     // Any new paste immediately cancels pending callbacks and invalidates prior sessions on this editor.
-    const pendingTimer = this.pendingTimeouts.get(editor);
-    if (pendingTimer !== undefined) {
-      clearTimeout(pendingTimer);
+    const pendingWork = this.pendingTimeouts.get(editor);
+    if (pendingWork !== undefined) {
+      pendingWork.cancel();
       this.pendingTimeouts.delete(editor);
     }
 
@@ -165,21 +171,30 @@ export class PasteSessionCoordinator {
     }
 
     // 4. Extract plaintext without blocking or modifying native paste
-    const pastedText = extractPastedPlaintext(event);
+    let pastedText: string | null = extractPastedPlaintext(event);
     if (!pastedText) {
       return;
     }
 
-    // 5. Capture pre-paste editor state
-    const prePasteValue = editor.value;
+    // 5. Capture pre-paste editor state for the single macrotask verification
+    let prePasteValue: string | null = editor.value;
     const preSelectionStart = editor.selectionStart ?? 0;
     const preSelectionEnd = editor.selectionEnd ?? preSelectionStart;
+
+    const releasePendingCaptures = () => {
+      pastedText = null;
+      prePasteValue = null;
+    };
 
     // 6. Defer verification and detection until after native browser insertion finishes
     const timer = setTimeout(() => {
       this.pendingTimeouts.delete(editor);
 
-      if (this.disposed) {
+      const capturedPasted = pastedText;
+      const capturedPrePaste = prePasteValue;
+      releasePendingCaptures();
+
+      if (this.disposed || capturedPasted === null || capturedPrePaste === null) {
         return;
       }
 
@@ -190,29 +205,28 @@ export class PasteSessionCoordinator {
 
       // Verify the exact expected insertion before creating a session
       const expectedValue =
-        prePasteValue.slice(0, preSelectionStart) +
-        pastedText +
-        prePasteValue.slice(preSelectionEnd);
+        capturedPrePaste.slice(0, preSelectionStart) +
+        capturedPasted +
+        capturedPrePaste.slice(preSelectionEnd);
 
       if (editor.value !== expectedValue) {
         return;
       }
 
       // Run detection over verified pasted plaintext
-      const detection = this.detectFn(pastedText);
+      const detection = this.detectFn(capturedPasted);
       if (detection.status !== 'findings' || detection.findings.length === 0) {
         return;
       }
 
       const targetRange = {
         start: preSelectionStart,
-        end: preSelectionStart + pastedText.length,
+        end: preSelectionStart + capturedPasted.length,
       };
 
-      // Create new session
+      // Create new session (retaining only snapshotValue, not a duplicate pastedText copy)
       const session = createPasteSession({
         editor,
-        pastedText,
         targetRange,
         snapshotValue: expectedValue,
         findings: detection.findings,
@@ -238,7 +252,13 @@ export class PasteSessionCoordinator {
       }
     }, 0);
 
-    this.pendingTimeouts.set(editor, timer);
+    this.pendingTimeouts.set(editor, {
+      timer,
+      cancel: () => {
+        clearTimeout(timer);
+        releasePendingCaptures();
+      },
+    });
   }
 
   private resolveSession(target: SessionTarget): PasteSession | undefined {
@@ -296,7 +316,8 @@ export class PasteSessionCoordinator {
       replacementText: f.replacementText,
     }));
 
-    const redaction = this.redactFn(session.pastedText, redactionTargets);
+    const pastedText = getSessionPastedText(session);
+    const redaction = this.redactFn(pastedText, redactionTargets);
     if (!redaction.success) {
       this.disposeSession(session, 'stale');
       return {

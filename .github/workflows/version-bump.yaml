@@ -1,0 +1,75 @@
+name: Version Bump
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: Bump type (ignored when explicit version is provided)
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+      version:
+        description: Explicit version, for example 0.1.0
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Calculate and synchronize version
+        id: version
+        env:
+          BUMP: ${{ inputs.release_type }}
+          EXPLICIT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          current=$(node scripts/version.mjs verify)
+          if [[ -n "$EXPLICIT" ]]; then
+            node --input-type=module -e 'import { validVersion } from "./scripts/version.mjs"; if (!validVersion(process.argv[1])) process.exit(1)' "$EXPLICIT"
+            target=$EXPLICIT
+          else
+            case "$BUMP" in patch|minor|major) target=$BUMP ;; *) exit 1 ;; esac
+          fi
+          npm version "$target" --no-git-tag-version --ignore-scripts
+          version=$(node -p "require('./package.json').version")
+          node --input-type=module -e 'const a=process.argv[1].split(".").map(Number), b=process.argv[2].split(".").map(Number); if (!(a[0]>b[0] || a[0]===b[0] && (a[1]>b[1] || a[1]===b[1] && a[2]>b[2]))) process.exit(1)' "$version" "$current"
+          node scripts/version.mjs sync
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check release branch, tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bash scripts/check-release-available.sh "$VERSION"
+      - name: Create release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "release/$VERSION"
+          git add package.json package-lock.json public/manifest.json
+          git commit -m "chore(release): bump version to $VERSION"
+          git push --force-with-lease="refs/heads/release/$VERSION:" origin "HEAD:refs/heads/release/$VERSION"
+          gh pr create --base main --head "release/$VERSION" --title "Release: $VERSION" --body "Automated version bump to $VERSION."

@@ -18,4 +18,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: node scripts/version.mjs verify
+      - run: node --test scripts/release-checks.mjs
       - run: npm run check

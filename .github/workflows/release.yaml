@@ -1,0 +1,90 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verify tag and versions
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/version.mjs verify "$TAG"
+      - name: Refuse existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: bash scripts/check-release-absent.sh "$TAG"
+      - run: npm ci
+      - run: node --test scripts/release-checks.mjs
+      # Build first so the existing bundle security test cannot skip a clean checkout.
+      - run: npm run build
+      - run: npm run check
+      - name: Package extension
+        env:
+          TAG: ${{ github.ref_name }}
+        run: bash scripts/package-release.sh "$TAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: safe-paste-*.zip
+          if-no-files-found: error
+
+  changelog:
+    needs: build
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: necoz-oss/changelog-bot/.github/workflows/changelog.yaml@v0
+    with:
+      changelog_path: CHANGELOG.md
+      provider: openai
+      release_tag: ${{ github.ref_name }}
+      why: 'true'
+      why_engine: jev
+      why_confidence: medium
+      why_label: Why
+      dry_run: 'false'
+    secrets:
+      REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+
+  publish:
+    needs: [build, changelog]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          node scripts/version.mjs verify "$TAG"
+          bash scripts/check-release-absent.sh "$TAG"
+          bash scripts/check-tag-commit.sh "$TAG"
+          gh release create "$TAG" "safe-paste-$TAG.zip" --verify-tag --generate-notes

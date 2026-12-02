@@ -1,12 +1,16 @@
 {
   "manifest_version": 3,
   "name": "SafePaste",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Local-first extension that warns on potential GitHub personal access tokens pasted into GitHub Issue and Pull Request editors.",
   "content_scripts": [
     {
-      "matches": ["https://github.com/*"],
-      "js": ["content-script.js"],
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": [
+        "content-script.js"
+      ],
       "run_at": "document_idle",
       "world": "ISOLATED"
     }

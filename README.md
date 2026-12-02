@@ -2,7 +2,7 @@
 
 A small, local-first browser extension to help developers notice potential sensitive information pasted into GitHub issues and pull requests. 😺🔎
 
-SafePaste (v0.1.0 MVP) detects potential **GitHub Personal Access Tokens** (Classic `ghp_` and Fine-grained `github_pat_`) in pasted plaintext, displays a non-blocking warning banner with masked previews, and lets you explicitly **Redact** or **Dismiss**.
+SafePaste (MVP) detects potential **GitHub Personal Access Tokens** (Classic `ghp_` and Fine-grained `github_pat_`) in pasted plaintext, displays a non-blocking warning banner with masked previews, and lets you explicitly **Redact** or **Dismiss**.
 
 Read the [MVP scope and architecture](docs/design.md) and [Privacy and Safety Requirements](docs/privacy-and-safety.md).
 

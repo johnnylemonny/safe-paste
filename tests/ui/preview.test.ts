@@ -10,6 +10,8 @@ describe('UI Preview: getCategoryLabel', () => {
     expect(getCategoryLabel('github_pat_fine_grained')).toBe(
       'GitHub Personal Access Token (Fine-grained)'
     );
+    expect(getCategoryLabel('openai_api_key')).toBe('OpenAI API Key');
+    expect(getCategoryLabel('aws_access_key_id')).toBe('AWS Access Key ID');
   });
 
   it('formats unknown snake_case categories to Title Case', () => {

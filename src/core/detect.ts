@@ -1,6 +1,6 @@
 import { resolveOverlaps } from './overlap';
 import { validateRange } from './range';
-import { defaultMvpRules } from './rules/github_pat';
+import { defaultRules } from './rules';
 import type {
   DetectionResult,
   DetectOptions,
@@ -44,7 +44,7 @@ export function detect(
     };
   }
 
-  const rules = options.rules ?? defaultMvpRules;
+  const rules = options.rules ?? defaultRules;
   if (rules.length === 0) {
     return {
       status: 'clean',

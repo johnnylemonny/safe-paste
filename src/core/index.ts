@@ -1,7 +1,7 @@
 // Pure TypeScript only: no DOM, extension APIs, UI, network, or storage.
-export * from './types';
-export * from './range';
-export * from './overlap';
-export * from './redact';
 export * from './detect';
-export * from './rules/github_pat';
+export * from './overlap';
+export * from './range';
+export * from './redact';
+export * from './rules';
+export * from './types';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detect } from '../../src/core/detect';
+import { redact } from '../../src/core/redact';
 import type { DetectorRule, TextRange } from '../../src/core/types';
 
 describe('Core Detect Module', () => {
@@ -466,6 +467,41 @@ describe('Core Detect Module', () => {
       expect(merged.category).toBe('cat_a');
       expect(merged.mask).toBe('a_••••');
       expect(merged.replacementText).toBe('[REDACTED_A]');
+    });
+  });
+
+  describe('Default Rules Integration (Issue #20)', () => {
+    it('detects and redacts GitHub PAT, OpenAI API key, and AWS Access Key ID in one input', () => {
+      const syntheticPat = 'ghp_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const syntheticOpenAi = `sk-proj-${'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbCdEfGhIj'}`;
+      const syntheticAws = 'AKIA0123456789ABCDEF';
+
+      const input = [
+        `GITHUB_TOKEN=${syntheticPat}`,
+        `OPENAI_API_KEY=${syntheticOpenAi}`,
+        `AWS_ACCESS_KEY_ID=${syntheticAws}`,
+      ].join('\n');
+
+      const detection = detect(input);
+      expect(detection.status).toBe('findings');
+      expect(detection.findings.map((f) => f.category)).toEqual([
+        'github_pat_classic',
+        'openai_api_key',
+        'aws_access_key_id',
+      ]);
+
+      const redaction = redact(input, detection.findings);
+      expect(redaction.success).toBe(true);
+      if (redaction.success) {
+        expect(redaction.appliedCount).toBe(3);
+        expect(redaction.text).toBe(
+          [
+            'GITHUB_TOKEN=[REDACTED_GITHUB_PAT]',
+            'OPENAI_API_KEY=[REDACTED_OPENAI_KEY]',
+            'AWS_ACCESS_KEY_ID=[REDACTED_AWS_KEY]',
+          ].join('\n')
+        );
+      }
     });
   });
 });

@@ -6,6 +6,8 @@ import type { Finding } from '../core/types';
 const CATEGORY_LABELS: Record<string, string> = {
   github_pat_classic: 'GitHub Personal Access Token (Classic)',
   github_pat_fine_grained: 'GitHub Personal Access Token (Fine-grained)',
+  openai_api_key: 'OpenAI API Key',
+  aws_access_key_id: 'AWS Access Key ID',
 };
 
 /**

@@ -1,12 +1,22 @@
 # SafePaste
 
-A small, local-first browser extension to help developers notice potential sensitive information pasted into GitHub issues and comments. 😺🔎
+A small, local-first browser extension to help developers notice potential sensitive information pasted into GitHub issues and pull requests. 😺🔎
 
-SafePaste has a development scaffold; product features are not implemented yet. The planned Chrome MVP detects potential GitHub personal access tokens in pasted text, shows non-blocking warnings, and lets users explicitly redact them. Detection is best-effort; always review your text before posting.
+SafePaste (MVP) detects potential **GitHub Personal Access Tokens** (Classic `ghp_` and Fine-grained `github_pat_`) in pasted plaintext, displays a non-blocking warning banner with masked previews, and lets you explicitly **Redact** or **Dismiss**.
 
-Read the [MVP scope and draft architecture](docs/design.md) and join the review in [Issue #1](https://github.com/necoz-oss/safe-paste/issues/1) before implementation begins.
+Read the [MVP scope and architecture](docs/design.md) and [Privacy and Safety Requirements](docs/privacy-and-safety.md).
 
 A Necoz community project: **Small. Simple. Useful.**
+
+## Supported scope & limitations
+
+- **Supported surfaces:** `https://github.com/*` on Issue and Pull Request pages (`/:owner/:repo/issues/*` and `/:owner/:repo/pull/*`), covering classic GitHub comment/body textareas and modern React/Primer `CommentBox` editors.
+- **Excluded surfaces:** Issue/PR title inputs, Discussions, Releases, Commit comments, Settings, and non-GitHub sites are intentionally ignored.
+- **Supported tokens:** GitHub Classic PATs (`ghp_...`) and Fine-grained PATs (`github_pat_...`).
+- **Best-effort & non-blocking:** Native paste lands in the editor immediately without blocking typing or submission. Subsequent manual edits are not scanned.
+- **Native undo/redo after redaction:** Replacing text via **Redact** (`[REDACTED_GITHUB_PAT]`) resets the textarea's native undo/redo stack in tested Chromium/Edge behavior (`Ctrl+Z` / `Ctrl+Y` do not revert redaction or restore the pasted token).
+- **Browser validation status:** Manually verified on **Microsoft Edge `158.0.4370.45` (64-bit)** on a live GitHub Issue editor. Google Chrome and other browsers have not yet been manually validated.
+- **Redaction is not revocation:** Redacting a token in a text box does **not** revoke it on GitHub. If a real token was exposed or submitted, revoke and rotate it immediately in GitHub Settings.
 
 ## Development
 
@@ -28,13 +38,14 @@ npm run check
 | `npm run dev` | Rebuild on source changes; no server or hot reload client |
 | `npm run check` | Run type checks, tests, and build, as in CI |
 
-## Load in Chrome
+## Load in Chrome or Edge
 
-1. Run `npm run build`.
-2. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
-3. Select this repository's `dist/` directory. Confirm SafePaste loads without errors.
-4. Open or refresh a `https://github.com/` page. The scaffold is intentionally inert: no detection, warnings, redaction, or paste handling exists yet.
-5. After rebuilding, click **Reload** on SafePaste's extension card and refresh the GitHub page. Restart the watch command after changing build configuration or the manifest if needed.
+1. Run `npm run build` (or download and unzip the release archive).
+2. Open `chrome://extensions` (or `edge://extensions`), enable **Developer mode**, and choose **Load unpacked**.
+3. Select the `dist/` directory. Confirm SafePaste loads without errors.
+4. Open a GitHub Issue or Pull Request page (`https://github.com/<owner>/<repo>/issues/...` or `/pull/...`) and paste a **synthetic** test token (e.g., `ghp_` followed by 36 alphanumeric characters).
+5. Use **Redact** to replace the token in place or **Dismiss** (or `Escape`) to close the banner.
+6. After rebuilding locally, click **Reload** on SafePaste's extension card and refresh the GitHub tab.
 
 Only `https://github.com/*` is matched. The manifest requests no additional API permissions and has no background worker. A site-access notice for GitHub is expected. See Chrome's [unpacked extension instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked).
 

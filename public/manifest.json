@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SafePaste",
   "version": "0.2.0",
-  "description": "Warns about potential credentials pasted into GitHub Issue and Pull Request editors.",
+  "description": "Warns about potential credentials pasted into GitHub issues, pull requests, discussions, and release notes.",
   "content_scripts": [
     {
       "matches": [

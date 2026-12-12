@@ -18,6 +18,17 @@ const NEW_ISSUE_TITLE_SELECTOR = 'input[type="text"][aria-label="Add a title"][d
 const NEW_ISSUE_TITLE_CONTAINER_SELECTOR = 'div[class*="CreateIssueFormTitle"][class*="TitleInputContainer"]';
 const NEW_ISSUE_PATH = /^\/[^/]+\/[^/]+\/issues\/new\/?$/;
 const PULL_REQUEST_DETAIL_PATH = /^\/[^/]+\/[^/]+\/pull\/[0-9]+\/?$/;
+const ISSUE_OR_PULL_REQUEST_PATH = /^\/[^/]+\/[^/]+\/(?:issues|pull)(?:\/|\?|#|$)/i;
+const NEW_DISCUSSION_PATH = /^\/[^/]+\/[^/]+\/discussions\/new\/?$/;
+const DISCUSSION_THREAD_PATH = /^\/[^/]+\/[^/]+\/discussions\/[0-9]+\/?$/;
+const ORGANIZATION_DISCUSSION_THREAD_PATH = /^\/orgs\/[^/]+\/discussions\/[0-9]+\/?$/;
+const DISCUSSION_COMMENT_FIELD = 'textarea.js-comment-field';
+const DISCUSSION_EDIT_CONTAINER = '.js-edit-comment-form-container[data-textarea-id]';
+const ORGANIZATION_DISCUSSION_TITLE =
+  'form.js-issue-update.js-new-comment-form input[type="text"]#discussion_title[name="discussion[title]"]';
+const ORGANIZATION_DISCUSSION_COMMENT =
+  `form#new_comment_form.js-new-comment-form .js-previewable-comment-form ${DISCUSSION_COMMENT_FIELD}#new_comment_field[name="comment[body]"]`;
+const RELEASE_EDITOR_PATH = /^\/[^/]+\/[^/]+\/releases\/(?:new|edit\/[^/?#]+)\/?$/;
 const PULL_REQUEST_TITLE_SELECTOR = [
   'header[data-component="SplitPageLayout.Header"] form[data-component="Stack"]',
   'div[data-component="StackItem"]',
@@ -35,35 +46,47 @@ export const MODERN_GITHUB_EDITOR_CONTAINER_SELECTORS = [
   '.js-comment-form',
 ] as const;
 
-/**
- * Checks whether a URL pathname matches a GitHub issue or pull request page.
- * Path pattern: /<owner>/<repo>/(issues|pull)(/.*)?
- */
-export function isGitHubIssuePage(pathname?: string): boolean {
-  const path =
-    pathname ??
-    (typeof window !== 'undefined' && window.location ? window.location.pathname : '');
+type GitHubPage =
+  | 'issue-or-pull-request'
+  | 'new-discussion'
+  | 'discussion-thread'
+  | 'organization-discussion-thread'
+  | 'release-editor';
 
-  return /^\/[^/]+\/[^/]+\/(?:issues|pull)(?:\/|\?|#|$)/i.test(path);
+export function getSupportedGitHubPage(
+  pathname = globalThis.window?.location?.pathname ?? ''
+): GitHubPage | null {
+  // Classify organization paths before matching the repository route shapes.
+  if (/^\/orgs\//i.test(pathname)) {
+    return ORGANIZATION_DISCUSSION_THREAD_PATH.test(pathname) ? 'organization-discussion-thread' : null;
+  }
+  if (ISSUE_OR_PULL_REQUEST_PATH.test(pathname)) return 'issue-or-pull-request';
+  if (NEW_DISCUSSION_PATH.test(pathname)) return 'new-discussion';
+  if (DISCUSSION_THREAD_PATH.test(pathname)) return 'discussion-thread';
+  if (RELEASE_EDITOR_PATH.test(pathname)) return 'release-editor';
+  return null;
 }
 
-/**
- * Validates if a target element is a supported GitHub editor
- * restricted to issue and pull request pages.
- */
-export function isSupportedGitHubEditor(
-  target: unknown,
-  pathname = globalThis.window?.location?.pathname ?? ''
-): target is GitHubEditor {
-  if (!target || typeof target !== 'object') {
-    return false;
-  }
+function matchesDiscussionEditId(el: Partial<HTMLElement>, containerSelector = DISCUSSION_EDIT_CONTAINER): boolean {
+  // The inline edit template receives its textarea ID from the edit container.
+  const editContainer = el.closest?.(containerSelector);
+  return Boolean(el.id && el.id === editContainer?.getAttribute('data-textarea-id'));
+}
 
-  const el = target as Partial<HTMLInputElement>;
-  if (!isGitHubIssuePage(pathname)) {
-    return false;
-  }
+function isDiscussionThreadEditor(el: Partial<HTMLElement>): boolean {
+  if (el.tagName !== 'TEXTAREA') return false;
+  return el.matches?.(`form:is(.js-new-comment-form, .js-discussion-comment-form) ${DISCUSSION_COMMENT_FIELD}`) === true ||
+    matchesDiscussionEditId(el);
+}
 
+function isOrganizationDiscussionEditor(el: Partial<HTMLElement>): boolean {
+  if (el.matches?.(`${ORGANIZATION_DISCUSSION_TITLE}, ${ORGANIZATION_DISCUSSION_COMMENT}`)) return true;
+
+  return el.matches?.(`${DISCUSSION_COMMENT_FIELD}[name="discussion[body]"]`) === true &&
+    matchesDiscussionEditId(el, `form.js-comment-update ${DISCUSSION_EDIT_CONTAINER}`);
+}
+
+function isIssueOrPullRequestEditor(el: Partial<HTMLInputElement>, pathname: string): boolean {
   if (el.tagName === 'INPUT') {
     if (el.type !== 'text') return false;
     if (typeof el.matches === 'function') {
@@ -114,6 +137,32 @@ export function isSupportedGitHubEditor(
   }
 
   return false;
+}
+
+/** Checks the pasted-into field against the allowlist for its GitHub page. */
+export function isSupportedGitHubEditor(
+  target: unknown,
+  pathname = globalThis.window?.location?.pathname ?? ''
+): target is GitHubEditor {
+  if (!target || typeof target !== 'object') return false;
+  const el = target as Partial<HTMLInputElement>;
+
+  switch (getSupportedGitHubPage(pathname)) {
+    case 'issue-or-pull-request':
+      return isIssueOrPullRequestEditor(el, pathname);
+    case 'new-discussion':
+      return el.matches?.(
+        'form :is(input[type="text"]#js-discussion-title, textarea#js-discussion-body)'
+      ) === true;
+    case 'discussion-thread':
+      return isDiscussionThreadEditor(el);
+    case 'organization-discussion-thread':
+      return isOrganizationDiscussionEditor(el);
+    case 'release-editor':
+      return el.matches?.('form.js-release-form textarea#release_body') === true;
+    default:
+      return false;
+  }
 }
 
 /**

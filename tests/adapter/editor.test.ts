@@ -2,7 +2,7 @@ import { parseHTML } from 'linkedom';
 import { describe, expect, it } from 'vitest';
 import {
   isSupportedGitHubEditor,
-  isGitHubIssuePage,
+  getSupportedGitHubPage,
   extractPastedPlaintext,
   isTrustedEvent,
   SUPPORTED_GITHUB_EDITOR_SELECTORS,
@@ -24,17 +24,18 @@ function pullRequestTitleForm(inputs: string): string {
 
 describe('Adapter: Editor Recognition & Event Helpers', () => {
   const supportedPaths = ['/org/repo/issues/new', '/org/repo/issues/42', '/org/repo/pull/42', '/org/repo/pull/42/files'];
-  const unsupportedPaths = ['', '/', 'blank', 'about:blank', '/settings/profile', '/org/repo/settings', '/org/repo', '/org/repo/compare', '/org/repo/compare/main...feature', '/org/repo/discussions/42', '/org/repo/releases/new', '/org/repo/commit/abc123', '/org/repo/commits/main', '/org/repo/issues-archive', '/issues/123'];
+  const unsupportedPaths = ['', '/', 'blank', 'about:blank', '/settings/profile', '/org/repo/settings', '/org/repo', '/org/repo/compare', '/org/repo/compare/main...feature', '/org/repo/commit/abc123', '/org/repo/commits/main', '/org/repo/issues-archive', '/issues/123'];
+  const otherEditorPaths = ['/org/repo/discussions/new', '/org/repo/discussions/42', '/org/repo/releases/new', '/org/repo/releases/edit/v1.0'];
 
-  describe('isGitHubIssuePage', () => {
+  describe('getSupportedGitHubPage', () => {
     it('accepts issue and pull request paths and rejects unrelated or unconfigured paths', () => {
       for (const path of [...supportedPaths, '/org/repo/issues', '/org/repo/issues/42?tab=comments']) {
-        expect(isGitHubIssuePage(path), path).toBe(true);
+        expect(getSupportedGitHubPage(path), path).toBe('issue-or-pull-request');
       }
       for (const path of unsupportedPaths) {
-        expect(isGitHubIssuePage(path), path).toBe(false);
+        expect(getSupportedGitHubPage(path), path).toBeNull();
       }
-      expect(isGitHubIssuePage()).toBe(false);
+      expect(getSupportedGitHubPage()).toBeNull();
     });
   });
 
@@ -80,7 +81,7 @@ describe('Adapter: Editor Recognition & Event Helpers', () => {
         for (const path of supportedPaths) {
           expect(isSupportedGitHubEditor(editor, path), path).toBe(true);
         }
-        for (const path of unsupportedPaths) {
+        for (const path of [...unsupportedPaths, ...otherEditorPaths]) {
           expect(isSupportedGitHubEditor(editor, path), path).toBe(false);
         }
         expect(isSupportedGitHubEditor(editor)).toBe(false);

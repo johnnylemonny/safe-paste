@@ -1,6 +1,6 @@
 # SafePaste
 
-A small, local-first browser extension to help developers notice potential sensitive information pasted into GitHub issues and pull requests. 😺🔎
+A small, local-first browser extension to help developers notice potential sensitive information pasted into GitHub issues, pull requests, discussions, and release notes. 😺🔎
 
 SafePaste detects potential **GitHub Personal Access Tokens** (Classic `ghp_` and Fine-grained `github_pat_`), **OpenAI API Keys** (`sk-...`, `sk-proj-...`, `sk-svcacct-...`, `sk-admin-...`), **AWS Access Key IDs** (`AKIA...`), **JWT-like tokens**, and **database URLs containing credentials** in pasted plaintext, displays a non-blocking warning banner with masked previews, and lets you explicitly **Redact** or **Dismiss**.
 
@@ -10,14 +10,25 @@ A Necoz community project: **Small. Simple. Useful.**
 
 ## Supported scope & limitations
 
-- **Supported surfaces:** On `https://github.com` Issue and Pull Request paths (`/:owner/:repo/issues/*` and `/:owner/:repo/pull/*`), the adapter recognizes issue/PR title text inputs with the known title IDs or names, classic comment/body textareas, and modern React/Primer `CommentBox` textareas. It also recognizes the React title inputs inside the New Issue title container (`/:owner/:repo/issues/new`) and the PR header edit form on numbered PR detail pages (`/:owner/:repo/pull/:number`).
-- **Excluded surfaces:** New pull request creation on `/:owner/:repo/compare/*`, unrelated fields, Discussions, Releases, Commit comments, Settings, and non-GitHub sites are ignored.
+Repository routes are relative to `https://github.com/:owner/:repo`. The Organization Discussion row shows the full path on `https://github.com`.
+
+| Route | Recognized editors | Browser verification |
+| --- | --- | --- |
+| `/issues/*`, `/pull/*` | Classic body and comment textareas, plus React/Primer `CommentBox` textareas | Live synthetic PAT checks in Chrome on Issue and PR bodies and in Edge on Issue bodies. [Issue #29](https://github.com/necoz-oss/safe-paste/issues/29) |
+| `/issues/*`, `/pull/*` | Title inputs with known IDs or names, the React New Issue title, and the React title edit form on `/pull/:number` | Automated title tests and Chrome fixtures. Live paste and React state synchronization still need manual verification. |
+| `/discussions/new` | Standard title input and Markdown body textarea | Chrome fixtures using hooks from GitHub’s Discussions bundle. Signed-in verification pending. |
+| `/discussions/:number` | Classic comment and reply textareas and the textarea referenced by GitHub’s inline edit container for a discussion body or comment | Chrome fixtures using hooks from GitHub’s bundles. Signed-in verification pending. |
+| `/orgs/:org/discussions/:number` | Existing discussion title and body edits and the top-level comment textarea | Editor markup was inspected in a signed-in GitHub session. Live warning and Redact retesting is pending. |
+| `/releases/new`, `/releases/edit/:tag` | Markdown description textarea in the Release form | Chrome fixtures using hooks from GitHub’s Repositories bundle. Signed-in verification pending. |
+
+- **Excluded surfaces** include Discussion lists, category selection, custom category form fields, poll controls, Organization Discussion creation and replies, repository Discussion title edits, Release listings and published Release pages, Release titles and tag controls, new pull requests on `/compare/*`, commit comments, settings, and non-GitHub sites.
+- **Editor limits** for Discussions and Releases include a single URL segment for Release edit tags (including percent-encoded slashes) and native text inputs or textareas with the allowlisted hooks. Rich-text and `contenteditable` variants are outside this scope. Live GitHub can serve different editor variants, so signed-in verification still needs to check paste, Preview/Write, and form state after Redact.
 - **Supported tokens:** GitHub Classic PATs (`ghp_...`), GitHub Fine-grained PATs (`github_pat_...`), OpenAI API Keys (`sk-...`, `sk-proj-...`, `sk-svcacct-...`, `sk-admin-...`), AWS Access Key IDs (`AKIA...`), signed JWT-like tokens, and database URLs with explicit `user:password@host` credentials. See the [detection formats and limitations](docs/proposals/0008-jwt-and-database-url-detection.md).
 - **Potential secrets:** Any matching value may be an example or false positive; JWTs and database URLs may also be public or expired. SafePaste cannot verify whether credentials are sensitive or active, and unsupported formats may be missed. AWS secret access keys and temporary `ASIA` IDs are not detected.
 - **Processing limits:** Pasted text over 102,400 UTF-16 code units or yielding more than 50 candidate findings is not scanned successfully; review it manually. See the [format-specific limits](docs/proposals/0008-jwt-and-database-url-detection.md).
 - **Best-effort & non-blocking:** Native paste lands in the editor immediately without blocking typing or submission. Subsequent manual edits are not scanned.
 - **Native undo/redo after redaction:** Synthetic PAT tests on comment/body textareas in [issue #29](https://github.com/necoz-oss/safe-paste/issues/29) observed the pre-redaction undo/redo history reset in Chrome and Edge. Title inputs and other browser versions have not been verified; undo behavior may differ and could restore a secret. Review the field before submitting.
-- **Browser validation status:** Automated tests cover title matching and simulated paste, warning, and redaction behavior; they do not prove compatibility with GitHub's live editors. [Issue #29](https://github.com/necoz-oss/safe-paste/issues/29) records synthetic PAT tests on Chrome **158.0.8127.108 (64-bit)** in Issue and PR body editors, and Edge **158.0.4370.45 (64-bit)** in an Issue body editor. Edge PR verification was reported without a version or per-step evidence. Title inputs, React synchronization, and other detector/browser combinations still need manual verification.
+- **Browser validation details** for [Issue #29](https://github.com/necoz-oss/safe-paste/issues/29) record Chrome **158.0.8127.108 (64-bit)** and Edge **158.0.4370.45 (64-bit)**. Edge PR verification was reported without a version or per-step evidence. Chrome **156.0.8078.47** fixture checks used trusted paste and button clicks on reconstructed HTML.
 - **Single-line paste:** Text-input matching assumes pasted CR and LF characters are removed. If the browser or page transforms the paste differently, the insertion check rejects it and no warning or redaction is offered.
 - **Redaction is not revocation:** Redacting a token in a text box does **not** revoke it. If a real credential was exposed or submitted, revoke or rotate it with the provider that issued it:
   - **GitHub PAT (`ghp_`, `github_pat_`):** delete the token in GitHub Settings > Developer settings > Personal access tokens, then create a new one if you still need it.
@@ -50,7 +61,7 @@ npm run check
 1. Run `npm run build`, or download and unzip `safe-paste-v<version>.zip` from the GitHub Release.
 2. Open `chrome://extensions` (or `edge://extensions`), enable **Developer mode**, and choose **Load unpacked**.
 3. Select the local `dist/` directory, or the extracted directory containing `manifest.json` from the release ZIP. Confirm SafePaste loads without errors.
-4. Open a GitHub Issue or Pull Request page (`https://github.com/<owner>/<repo>/issues/...` or `/pull/...`) and paste a **synthetic** test token (e.g., `ghp_` followed by 36 alphanumeric characters).
+4. Open an editor listed in the [support table](#supported-scope--limitations) and paste a **synthetic** test token (e.g., `ghp_` followed by 36 alphanumeric characters).
 5. Use **Redact** to replace the token in place or **Dismiss** (or `Escape`) to close the banner.
 6. After rebuilding locally, click **Reload** on SafePaste's extension card and refresh the GitHub tab.
 

@@ -61,11 +61,18 @@ export const GITHUB_APP_USER_TOKEN_REGEX =
 
 /**
  * Legacy opaque GitHub App installation token: ghs_ + 36 Base62 (40 total).
- * Trailing `.` is rejected so a `ghs_` + Base64URL JWT run is not partially matched
- * as a 40-character opaque token (stateless tokens use `ghs_APPID_JWT` instead).
+ *
+ * Trailing boundary is stricter than other opaque GitHub families (`gho_`/`ghu_`/`ghr_`):
+ * reject continuation with `.` or `-` as well as `[A-Za-z0-9_]`.
+ *
+ * Rationale: GitHub documents both opaque `ghs_` tokens and `ghs_APPID_JWT`, and its
+ * own suggested installation matcher includes `.` / `-` in the body charset. Matching
+ * only the first 40 characters of `ghs_` + 36 alnum + `-extra` / `.extra` would
+ * partially redact an ambiguous longer run. Prefer leaving the whole value unchanged.
+ * Ordinary delimiters (quotes, brackets, commas, whitespace, `!`, `=`) still allow a match.
  */
 export const GITHUB_APP_INSTALLATION_TOKEN_OPAQUE_REGEX =
-  /(?<![A-Za-z0-9_])(ghs_[A-Za-z0-9]{36})(?![A-Za-z0-9_.])/g;
+  /(?<![A-Za-z0-9_])(ghs_[A-Za-z0-9]{36})(?![A-Za-z0-9_.-])/g;
 
 /**
  * Stateless GitHub App installation token: ghs_APPID_JWT.
@@ -193,7 +200,9 @@ export const githubAppUserTokenRule: DetectorRule = {
  * - Legacy opaque 40-character tokens
  * - Stateless `ghs_APPID_JWT` tokens (full credential span; not JWT-only)
  *
- * Does not decode or validate the embedded JWT (GitHub-internal issuer).
+ * Detection is structural shape matching only: no JWT decode, signature check,
+ * claims validation, or network call to GitHub. A match does not prove the value
+ * is genuine or active; some fabricated token-shaped strings may still match.
  */
 export const githubAppInstallationTokenRule: DetectorRule = {
   id: 'github_app_installation_token',

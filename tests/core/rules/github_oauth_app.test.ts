@@ -107,6 +107,88 @@ describe('GitHub OAuth and App token rules', () => {
     }
   });
 
+  describe('opaque installation token boundaries (ghs_)', () => {
+    const token = syntheticInstallationOpaque;
+
+    it('matches an exact opaque installation token', () => {
+      expect(ranges(githubAppInstallationTokenRule, token)).toEqual([
+        { start: 0, end: 40 },
+      ]);
+    });
+
+    it('matches tokens beside ordinary punctuation and whitespace', () => {
+      const input = `(${token}), "${token}"; ${token}!`;
+      const found = ranges(githubAppInstallationTokenRule, input);
+      expect(found).toHaveLength(3);
+      for (const range of found) {
+        expect(input.slice(range.start, range.end)).toBe(token);
+      }
+    });
+
+    it('rejects hyphenated and dotted suffixes instead of partial redaction', () => {
+      const hyphenated = `${token}-extra`;
+      const dotted = `${token}.extra`;
+      expect(ranges(githubAppInstallationTokenRule, hyphenated)).toEqual([]);
+      expect(ranges(githubAppInstallationTokenRule, dotted)).toEqual([]);
+
+      const hyphenResult = detect(hyphenated, {
+        rules: [githubAppInstallationTokenRule],
+      });
+      const dottedResult = detect(dotted, {
+        rules: [githubAppInstallationTokenRule],
+      });
+      expect(hyphenResult.status).toBe('clean');
+      expect(dottedResult.status).toBe('clean');
+      expect(redact(hyphenated, hyphenResult.findings)).toEqual({
+        success: true,
+        text: hyphenated,
+        appliedCount: 0,
+      });
+      expect(redact(dotted, dottedResult.findings)).toEqual({
+        success: true,
+        text: dotted,
+        appliedCount: 0,
+      });
+    });
+
+    it('rejects longer alphanumeric and underscore suffixes', () => {
+      expect(ranges(githubAppInstallationTokenRule, `${token}0extra`)).toEqual([]);
+      expect(ranges(githubAppInstallationTokenRule, `${token}_extra`)).toEqual([]);
+      expect(ranges(githubAppInstallationTokenRule, `${token}abc`)).toEqual([]);
+    });
+
+    it('still detects JWT-shaped installation tokens as a full span', () => {
+      const found = ranges(githubAppInstallationTokenRule, syntheticInstallationJwt);
+      expect(found).toEqual([{ start: 0, end: syntheticInstallationJwt.length }]);
+    });
+
+    it('detects multiple adjacent credentials without partial overlap', () => {
+      const input = `${token} ${syntheticInstallationJwt} ${syntheticOauth}`;
+      const result = detect(input, { rules: defaultMvpRules });
+      expect(result.status).toBe('findings');
+      expect(result.findings).toHaveLength(3);
+      expect(result.findings.map((f) => f.category)).toEqual([
+        'github_app_installation_token',
+        'github_app_installation_token',
+        'github_oauth_access_token',
+      ]);
+      expect(result.findings[0]!.range).toEqual({ start: 0, end: 40 });
+      expect(result.findings[1]!.range).toEqual({
+        start: input.indexOf(syntheticInstallationJwt),
+        end: input.indexOf(syntheticInstallationJwt) + syntheticInstallationJwt.length,
+      });
+      const redacted = redact(input, result.findings);
+      expect(redacted.success).toBe(true);
+      if (redacted.success) {
+        expect(redacted.text).toBe(
+          '[REDACTED_GITHUB_TOKEN] [REDACTED_GITHUB_TOKEN] [REDACTED_GITHUB_TOKEN]'
+        );
+        expect(redacted.text).not.toContain(token.slice(4));
+        expect(redacted.text).not.toContain(jwtSignature);
+      }
+    });
+  });
+
   describe('stateless installation token (ghs_APPID_JWT)', () => {
     it('detects the full credential span, not a truncated prefix', () => {
       const found = ranges(githubAppInstallationTokenRule, syntheticInstallationJwt);

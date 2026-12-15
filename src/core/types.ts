@@ -15,6 +15,10 @@ export interface TextRange {
 export type FindingCategory =
   | 'github_pat_classic'
   | 'github_pat_fine_grained'
+  | 'github_oauth_access_token'
+  | 'github_app_user_token'
+  | 'github_app_installation_token'
+  | 'github_app_refresh_token'
   | 'openai_api_key'
   | 'aws_access_key_id'
   | 'jwt'

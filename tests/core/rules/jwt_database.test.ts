@@ -13,9 +13,12 @@ const jwt = `${header}.${payload}.${signature}`;
 const ranges = (text: string, rule: typeof jwtRule) => Array.from(rule.detect(text));
 
 it('redacts mixed synthetic credentials at exact UTF-16 ranges while preserving surrounding text', () => {
+  const installationJwt = `${header}.${encode('{"iss":"ghs-install"}')}.${signature}`;
   const examples = [
     [`ghp_${'A'.repeat(36)}`, '[REDACTED_GITHUB_PAT]'],
     [`github_pat_${'B'.repeat(82)}`, '[REDACTED_GITHUB_PAT]'],
+    [`gho_${'O'.repeat(36)}`, '[REDACTED_GITHUB_TOKEN]'],
+    [`ghs_99_${installationJwt}`, '[REDACTED_GITHUB_TOKEN]'],
     [`sk-proj-${'C'.repeat(48)}`, '[REDACTED_OPENAI_KEY]'],
     [`AKIA${'D'.repeat(16)}`, '[REDACTED_AWS_KEY]'],
     [jwt, '[REDACTED_JWT]'],

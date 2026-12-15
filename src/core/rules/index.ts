@@ -4,6 +4,10 @@ import { databaseUrlRule } from './database_url';
 import { jwtRule } from './jwt';
 import {
   defaultMvpRules,
+  githubAppInstallationTokenRule,
+  githubAppRefreshTokenRule,
+  githubAppUserTokenRule,
+  githubOauthAccessTokenRule,
   githubPatClassicRule,
   githubPatFineGrainedRule,
 } from './github_pat';
@@ -26,4 +30,13 @@ export const defaultRules: readonly DetectorRule[] = [
   databaseUrlRule,
 ];
 
-export { githubPatClassicRule, githubPatFineGrainedRule, openaiApiKeyRule, awsAccessKeyIdRule };
+export {
+  githubPatClassicRule,
+  githubPatFineGrainedRule,
+  githubOauthAccessTokenRule,
+  githubAppUserTokenRule,
+  githubAppInstallationTokenRule,
+  githubAppRefreshTokenRule,
+  openaiApiKeyRule,
+  awsAccessKeyIdRule,
+};

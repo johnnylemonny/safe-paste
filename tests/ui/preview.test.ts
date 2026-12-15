@@ -10,6 +10,18 @@ describe('UI Preview: getCategoryLabel', () => {
     expect(getCategoryLabel('github_pat_fine_grained')).toBe(
       'GitHub Personal Access Token (Fine-grained)'
     );
+    expect(getCategoryLabel('github_oauth_access_token')).toBe(
+      'GitHub OAuth Access Token'
+    );
+    expect(getCategoryLabel('github_app_user_token')).toBe(
+      'GitHub App User Access Token'
+    );
+    expect(getCategoryLabel('github_app_installation_token')).toBe(
+      'GitHub App Installation Access Token'
+    );
+    expect(getCategoryLabel('github_app_refresh_token')).toBe(
+      'GitHub App Refresh Token'
+    );
     expect(getCategoryLabel('openai_api_key')).toBe('OpenAI API Key');
     expect(getCategoryLabel('aws_access_key_id')).toBe('AWS Access Key ID');
     expect(getCategoryLabel('jwt')).toBe('JSON Web Token');

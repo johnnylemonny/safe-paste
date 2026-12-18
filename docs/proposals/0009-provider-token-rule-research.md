@@ -1,6 +1,6 @@
 # Research 0009: Provider token rule evaluation
 
-- **Status:** Research complete; no production rules added
+- **Status:** Research complete. Historical baseline; Cloudflare production detection was added later in issue #58. This document remains the research record and is not rewritten to match later Core results.
 - **Version:** 1.1.0
 - **Date:** 2026-12-18
 - **Related Issue:** [#55](https://github.com/necoz-oss/safe-paste/issues/55)

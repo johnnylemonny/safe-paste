@@ -70,7 +70,7 @@ SafePaste provides assistive safety checks; it does not claim to offer guarantee
 ### 3.2 Detection is Best-Effort
 - Regex and heuristic scanners are inherently best-effort:
   - Tokens split across lines, obfuscated, encoded (e.g. Base64), or novel token formats may not be flagged.
-  - GitHub PATs, OpenAI keys, AWS `AKIA` access key IDs, signed JWT-like tokens, and credential-bearing database URLs are supported within their format constraints. AWS secret access keys and temporary `ASIA` IDs are excluded. See the [detection formats](proposals/0008-jwt-and-database-url-detection.md).
+  - GitHub PATs, OpenAI keys, AWS `AKIA` access key IDs, Cloudflare scannable `cfk_` / `cfut_` / `cfat_` credentials, signed JWT-like tokens, and credential-bearing database URLs are supported within their format constraints. AWS secret access keys, temporary `ASIA` IDs, legacy unprefixed Cloudflare credentials, and Cloudflare `cfoat_` OAuth tokens are excluded. Cloudflare matching is format-only and does not verify checksums or authenticity. See the [JWT/database detection notes](proposals/0008-jwt-and-database-url-detection.md) and [provider-rule research](proposals/0009-provider-token-rule-research.md).
   - Examples and other non-sensitive values can match. Pasted input over 102,400 UTF-16 code units or more than 50 candidate findings exceeds processing limits. Users must manually review pasted text prior to publishing.
 
 ### 3.3 Redaction ≠ Credential Revocation
@@ -80,6 +80,7 @@ SafePaste provides assistive safety checks; it does not claim to offer guarantee
     - **GitHub PAT (`ghp_`, `github_pat_`):** delete it in [GitHub Settings > Personal Access Tokens](https://github.com/settings/tokens) (classic) or [Fine-grained tokens](https://github.com/settings/personal-access-tokens), then create a new one if needed.
     - **OpenAI API key (`sk-...`):** revoke it on the OpenAI [API keys page](https://platform.openai.com/api-keys) and create a new one.
     - **AWS Access Key ID (`AKIA...`):** an Access Key ID is an identifier, not the secret access key, and detecting an ID alone does not show that the full credential pair was exposed. If the pair may have been exposed, make the access key inactive in the IAM console (Users > the user > Security credentials), replace it, and review CloudTrail for activity you do not recognize.
+    - **Cloudflare credential (`cfk_`, `cfut_`, `cfat_`):** roll or delete it in the Cloudflare dashboard, then update Wrangler or CI secrets.
     - **JWT or database credential:** revoke or rotate it with the token issuer or database operator.
 
 ---

@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { detect } from '../../src/core/detect';
 import { defaultRules } from '../../src/core/rules';
 import type { DetectorRule, Finding } from '../../src/core/types';
-import { proposedGoRules } from './proposed-go-rules';
+import {
+  implementedResearchGoRules,
+  proposedGoRules,
+  remainingExperimentalGoRules,
+} from './proposed-go-rules';
 
 interface ExpectedMatch {
   readonly category: string;
@@ -122,6 +126,14 @@ describe('issue 55 research evaluation', () => {
     }
   });
 
+  it('keeps implemented research matchers out of the combined experimental run', () => {
+    const remainingIds = new Set(remainingExperimentalGoRules.map((rule) => rule.id));
+    for (const rule of implementedResearchGoRules) {
+      expect(remainingIds.has(rule.id)).toBe(false);
+    }
+    expect(defaultRules.some((rule) => rule.id === 'cloudflare_api_token')).toBe(true);
+  });
+
   it('evaluates current Core, proposed GO rules, and combined research findings', () => {
     const failures: string[] = [];
     let currentPass = 0;
@@ -150,7 +162,7 @@ describe('issue 55 research evaluation', () => {
       if (entry.combined) {
         combinedTotal += 1;
         try {
-          const combined = run(text, [...defaultRules, ...proposedGoRules]);
+          const combined = run(text, [...defaultRules, ...remainingExperimentalGoRules]);
           assertFindings(entry.id, 'combined', text, combined.findings, entry.combined);
           combinedPass += 1;
         } catch (error) {

@@ -1,0 +1,427 @@
+{
+  "version": "1.1.0",
+  "notes": "Synthetic non-functional credentials only. Split parts keep DEFER and public-identifier samples from forming contiguous secret-scanning tokens in source.",
+  "cases": [
+    {
+      "id": "cf-positive-cfk",
+      "kind": "positive",
+      "text": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" }
+      ],
+      "combined": [
+        { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" }
+      ]
+    },
+    {
+      "id": "cf-positive-cfut",
+      "kind": "positive",
+      "text": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+      ],
+      "combined": [
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+      ]
+    },
+    {
+      "id": "cf-positive-cfat",
+      "kind": "positive",
+      "text": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "cloudflare_scannable", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" }
+      ],
+      "combined": [
+        { "category": "cloudflare_scannable", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" }
+      ]
+    },
+    {
+      "id": "asia-positive-synthetic",
+      "kind": "positive",
+      "text": "ASIA0123456789ABCDEF",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ],
+      "combined": [
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ]
+    },
+    {
+      "id": "asia-positive-docs-example",
+      "kind": "positive",
+      "text": "ASIAIOSFODNN7EXAMPLE",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "aws_asia_access_key_id", "value": "ASIAIOSFODNN7EXAMPLE" }
+      ],
+      "combined": [
+        { "category": "aws_asia_access_key_id", "value": "ASIAIOSFODNN7EXAMPLE" }
+      ]
+    },
+    {
+      "id": "gitlab-positive-legacy-alnum",
+      "kind": "positive",
+      "text": "glpat-0123456789abcdefghij",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" }
+      ],
+      "combined": [
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" }
+      ]
+    },
+    {
+      "id": "gitlab-positive-legacy-hyphen",
+      "kind": "positive",
+      "text": "glpat-token-string-here123",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "gitlab_access_token", "value": "glpat-token-string-here123" }
+      ],
+      "combined": [
+        { "category": "gitlab_access_token", "value": "glpat-token-string-here123" }
+      ]
+    },
+    {
+      "id": "gitlab-positive-routable",
+      "kind": "positive",
+      "text": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
+      ],
+      "combined": [
+        { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
+      ]
+    },
+    {
+      "id": "pem-positive-private-key",
+      "kind": "positive",
+      "text": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----",
+      "currentCore": [],
+      "proposedGo": [
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----"
+        }
+      ],
+      "combined": [
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----"
+        }
+      ]
+    },
+    {
+      "id": "pem-positive-encrypted-and-legacy-labels",
+      "kind": "positive",
+      "text": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nc3ludGhldGljLWVuY3J5cHRlZC1ibG9jaw==\n-----END ENCRYPTED PRIVATE KEY-----\n\n-----BEGIN RSA PRIVATE KEY-----\nc3ludGhldGljLXJzYS1ibG9jaw==\n-----END RSA PRIVATE KEY-----\n\n-----BEGIN OPENSSH PRIVATE KEY-----\nc3ludGhldGljLW9wZW5zc2gtYmxvY2s=\n-----END OPENSSH PRIVATE KEY-----",
+      "currentCore": [],
+      "proposedGo": [
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nc3ludGhldGljLWVuY3J5cHRlZC1ibG9jaw==\n-----END ENCRYPTED PRIVATE KEY-----"
+        },
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN RSA PRIVATE KEY-----\nc3ludGhldGljLXJzYS1ibG9jaw==\n-----END RSA PRIVATE KEY-----"
+        },
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN OPENSSH PRIVATE KEY-----\nc3ludGhldGljLW9wZW5zc2gtYmxvY2s=\n-----END OPENSSH PRIVATE KEY-----"
+        }
+      ],
+      "combined": [
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nc3ludGhldGljLWVuY3J5cHRlZC1ibG9jaw==\n-----END ENCRYPTED PRIVATE KEY-----"
+        },
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN RSA PRIVATE KEY-----\nc3ludGhldGljLXJzYS1ibG9jaw==\n-----END RSA PRIVATE KEY-----"
+        },
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN OPENSSH PRIVATE KEY-----\nc3ludGhldGljLW9wZW5zc2gtYmxvY2s=\n-----END OPENSSH PRIVATE KEY-----"
+        }
+      ]
+    },
+    {
+      "id": "current-core-github-openai-akia-jwt",
+      "kind": "positive",
+      "text": "github=ghp_syntheticClassicDummyToken1234567890 openai=sk-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUV aws=AKIA0123456789ABCDEF jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+      "currentCore": [
+        { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" },
+        { "category": "openai_api_key", "value": "sk-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUV" },
+        { "category": "aws_access_key_id", "value": "AKIA0123456789ABCDEF" },
+        { "category": "jwt", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" }
+      ],
+      "proposedGo": [],
+      "combined": [
+        { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" },
+        { "category": "openai_api_key", "value": "sk-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUV" },
+        { "category": "aws_access_key_id", "value": "AKIA0123456789ABCDEF" },
+        { "category": "jwt", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" }
+      ]
+    },
+    {
+      "id": "cf-negative-invalid-and-legacy",
+      "kind": "negative",
+      "text": "cfut_short\ncfoat_SYNTHETICNOTAREALWRANGLEROAUTHTOKEN\n0123456789abcdef0123456789abcdef01234567\nabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN\nCLOUDFLARE_API_TOKEN\ncfut_",
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "asia-negative-lowercase-and-secret",
+      "kind": "negative",
+      "text": "asia0123456789abcdef\nwJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "gitlab-negative-out-of-scope",
+      "kind": "negative",
+      "text": "glpat-\nglpat-short\nexample-glpat-0123456789abcdefghij\ncustomprefix-0123456789abcdefghij\ngldt-0123456789abcdefghij\nglrt-0123456789abcdefghij\nPlease paste a glpat- token only after rotating it.",
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "pem-negative-public-blocks",
+      "kind": "negative",
+      "text": "-----BEGIN PUBLIC KEY-----\nc3ludGhldGljLXB1YmxpYy1rZXk=\n-----END PUBLIC KEY-----\n\n-----BEGIN CERTIFICATE-----\nc3ludGhldGljLWNlcnRpZmljYXRl\n-----END CERTIFICATE-----\n\n-----BEGIN CERTIFICATE REQUEST-----\nc3ludGhldGljLWNzcg==\n-----END CERTIFICATE REQUEST-----\n-----BEGIN PUBLIC KEY----- is not a private key.",
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "defer-and-public-identifiers",
+      "kind": "negative",
+      "parts": [
+        "sk_", "test_", "SYNTHETICNOTAREALSTRIPEKEY0001\n",
+        "sk_", "live_", "SYNTHETICNOTAREALSTRIPEKEY0001\n",
+        "rk_", "test_", "SYNTHETICNOTAREALSTRIPEKEY0001\n",
+        "rk_", "live_", "SYNTHETICNOTAREALSTRIPEKEY0001\n",
+        "sk_", "org_", "SYNTHETICNOTAREALSTRIPEKEY0001\n",
+        "whsec_", "SYNTHETICNOTAREALWEBHOOKSECRET\n",
+        "xoxb-", "0000000000-0000000000-SYNTHETICNOTAREALTOKEN\n",
+        "xoxp-", "111-222-333-", "SYNTHETICUSERTOKENBODY000000000000\n",
+        "xapp-", "1-SYNTHETICNOTAREALAPPTOKEN\n",
+        "xoxe.", "xoxb-", "1-SYNTHETICROTATINGBOTTOKEN\n",
+        "xoxe-", "1-SYNTHETICREFRESHTOKEN\n",
+        "hf_", "SYNTHETICNOTAREALHUGGINGFACETOKEN00\n",
+        "hf_oauth_", "SYNTHETICNOTAREALOAUTHTOKEN\n",
+        "sk-ant-", "api03-", "SYNTHETICNOTAREALANTHROPICKEY000000000000\n",
+        "sk-ant-", "admin01-", "SYNTHETICNOTAREALADMINKEY000000000000\n",
+        "sk-ant-", "api01-", "SYNTHETICNOTAREALCOMPLIANCEKEY00000000000\n",
+        "npm_", "0123456789abcdefghijklmnopqrstuvwxyzABCD\n",
+        "pk_", "test_", "SYNTHETICPUBLICIDENTIFIER0001\n",
+        "pk_", "live_", "SYNTHETICPUBLICIDENTIFIER0001\n",
+        "cus_SYNTHETICCUSTOMERID\nacct_SYNTHETICACCOUNTID\nCLOUDFLARE_API_TOKEN=replace-me\nGITLAB_TOKEN=\nSTRIPE_SECRET_KEY=\nAWS_ACCESS_KEY_ID=\nThe docs mention xoxb-, hf_, and sk-ant- prefixes.\nsha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n550e8400-e29b-41d4-a716-446655440000"
+      ],
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "cf-boundary-truncated-extra-nonhex",
+      "kind": "boundary",
+      "text": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abc\ncfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcdZ\ncfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcg",
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "asia-boundary-length-and-identifier",
+      "kind": "boundary",
+      "text": "ASIA0123456789ABCDE\nASIA0123456789ABCDEFG\nMY_ASIA0123456789ABCDEF",
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "gitlab-boundary-length",
+      "kind": "boundary",
+      "text": "glpat-short\nglpat-0123456789abcdefghi\nglpat-0123456789abcdefghijk",
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "paste-boundary-punctuation",
+      "kind": "boundary",
+      "text": "https://user:glpat-0123456789abcdefghij@gitlab.example.com/group/project.git\n(cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd)\n\"ASIA0123456789ABCDEF\",\nglpat-0123456789abcdefghij.",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" }
+      ],
+      "combined": [
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" }
+      ]
+    },
+    {
+      "id": "pem-boundary-truncated",
+      "kind": "boundary",
+      "text": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=",
+      "currentCore": [],
+      "proposedGo": [],
+      "combined": []
+    },
+    {
+      "id": "pem-boundary-crlf",
+      "kind": "boundary",
+      "text": "-----BEGIN PRIVATE KEY-----\r\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\r\n-----END PRIVATE KEY-----",
+      "currentCore": [],
+      "proposedGo": [
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN PRIVATE KEY-----\r\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\r\n-----END PRIVATE KEY-----"
+        }
+      ],
+      "combined": [
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN PRIVATE KEY-----\r\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\r\n-----END PRIVATE KEY-----"
+        }
+      ]
+    },
+    {
+      "id": "markdown-overlap-context",
+      "kind": "overlap",
+      "text": "Use `cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd` only in local env files.\n\n```bash\nexport CLOUDFLARE_API_TOKEN=cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd\n```",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+      ],
+      "combined": [
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+      ]
+    },
+    {
+      "id": "neighboring-current-core-and-deferrals",
+      "kind": "overlap",
+      "parts": [
+        "OpenAI stays distinct: sk-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUV\nAnthropic-shaped deferral: sk-ant-",
+        "api03-",
+        "SYNTHETICNOTAREALANTHROPICKEY000000000000\nStripe-shaped deferral: sk_",
+        "live_",
+        "SYNTHETICNOTAREALSTRIPEKEY0001\nJWT neighbor: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+      ],
+      "currentCore": [
+        { "category": "openai_api_key", "value": "sk-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUV" },
+        { "category": "jwt", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" }
+      ],
+      "proposedGo": [],
+      "combined": [
+        { "category": "openai_api_key", "value": "sk-abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUV" },
+        { "category": "jwt", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" }
+      ]
+    },
+    {
+      "id": "pem-with-neighboring-github-token",
+      "kind": "overlap",
+      "text": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----\nghp_syntheticClassicDummyToken1234567890",
+      "currentCore": [
+        { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" }
+      ],
+      "proposedGo": [
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----"
+        }
+      ],
+      "combined": [
+        {
+          "category": "pem_private_key",
+          "value": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----"
+        },
+        { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" }
+      ]
+    },
+    {
+      "id": "json-multiple-providers",
+      "kind": "multiple",
+      "parts": [
+        "{\n  \"cloudflare\": \"cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111\",\n  \"gitlab\": \"glpat-0123456789abcdefghij\",\n  \"aws\": \"ASIA0123456789ABCDEF\",\n  \"stripePublishable\": \"",
+        "pk_",
+        "test_",
+        "SYNTHETICPUBLICIDENTIFIER0001",
+        "\"\n}"
+      ],
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ],
+      "combined": [
+        { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ]
+    },
+    {
+      "id": "shell-multiple-providers",
+      "kind": "multiple",
+      "text": "curl --header \"Authorization: Bearer cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd\" \\\n  \"https://api.cloudflare.com/client/v4/user/tokens/verify\"\n\nexport GITLAB_TOKEN=glpat-0123456789abcdefghij\nPRIVATE-TOKEN: glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
+      ],
+      "combined": [
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
+      ]
+    },
+    {
+      "id": "multiple-tokens-one-paste",
+      "kind": "multiple",
+      "text": "primary=cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd\nsecondary=cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef\ngitlab=glpat-0123456789abcdefghij\naws=ASIA0123456789ABCDEF\ngithub=ghp_syntheticClassicDummyToken1234567890",
+      "currentCore": [
+        { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" }
+      ],
+      "proposedGo": [
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_scannable", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ],
+      "combined": [
+        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_scannable", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" },
+        { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" }
+      ]
+    },
+    {
+      "id": "aws-pairing-lines-id-only",
+      "kind": "multiple",
+      "text": "export AWS_ACCESS_KEY_ID=ASIA0123456789ABCDEF\nexport AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nexport AWS_SESSION_TOKEN=SYNTHETICSESSIONTOKENPLACEHOLDER",
+      "currentCore": [],
+      "proposedGo": [
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ],
+      "combined": [
+        { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ]
+    }
+  ]
+}

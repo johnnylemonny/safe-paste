@@ -1,11 +1,12 @@
 # Research 0009: Provider token rule evaluation
 
 - **Status:** Research complete; no production rules added
-- **Version:** 1.0.0
+- **Version:** 1.1.0
 - **Date:** 2026-12-18
 - **Related Issue:** [#55](https://github.com/necoz-oss/safe-paste/issues/55)
 - **Related Core docs:** [RFC 0004](0004-initial-detection-rules.md), [RFC 0007](0007-openai-and-aws-detection-rules.md), [JWT and database URL detection](0008-jwt-and-database-url-detection.md)
 - **Corpus:** [0009 provider-rule evaluation corpus](0009-provider-rule-evaluation-corpus.md)
+- **Reproducible evaluation:** `scripts/research/corpus.json`
 
 This document records a research-only evaluation of additional secret-detection candidates. It does not add production rules, change manifests or permissions, introduce network checks, or alter the package version.
 
@@ -51,7 +52,7 @@ Current default rules and replacement labels:
 - JWT detection can match a JWT-shaped substring. A prefixed token whose body is itself a JWT needs an explicit overlap note if both rules can fire.
 - Database URL detection is independent of token prefixes.
 - PEM private keys, multiline blocks, and AWS credential pairing are outside current Core.
-- Evaluation of the [synthetic corpus](0009-provider-rule-evaluation-corpus.md) against current `defaultRules` found **no findings** for the candidate samples in this research. Existing GitHub, OpenAI, AWS `AKIA`, and JWT samples still match.
+- Reproducible evaluation of `scripts/research/corpus.json` against current `defaultRules` found **no findings** for the researched candidate samples. Existing GitHub, OpenAI, AWS `AKIA`, and JWT samples in that corpus still match. That result is a synthetic shape check, not proof that live credentials would be detected.
 
 ### 1.4 Can new rules be added independently?
 
@@ -228,13 +229,16 @@ GitHub secret-scanning partner listings show that a provider participates in sca
 - New Account API Tokens: `cfat_` + 40 characters + checksum.
 - Existing unprefixed tokens continue to work.
 - Pre-2026 Global API Keys: 37–45 character lowercase hex. Pre-2026 user/account tokens: 40-character alphanumeric strings.
-- Cloudflare One DLP docs specify the scannable form as prefix + 40 alphanumeric characters + 8-character hex checksum, validated with a CRC32 checksum.
+- Cloudflare One DLP docs specify the scannable form as prefix + 40 alphanumeric characters + 8-character hex checksum, and say those credentials are validated algorithmically using a checksum.
+- The 2026-04-14 DLP changelog says the new credential format uses a structured prefix and a CRC32 checksum suffix.
+- The token-formats page says GitHub Secret Scanning verifies a leaked public-repository token using the checksum before notifying Cloudflare.
 - Wrangler OAuth access tokens start with `cfoat_`. Official docs do not specify the remainder of that string.
 - Every newly created or rolled API key/token uses the scannable format.
 
 **Unresolved**
 
 - The token-formats page says “40 characters” and “checksum” without repeating the DLP charset and checksum width. The DLP page is still official Cloudflare documentation and is used here for those details.
+- Official pages reviewed here do **not** publish the CRC32 variant, the exact input bytes, or the checksum encoding. See the checksum comparison below.
 - `cfoat_` body, length, charset, and whether it uses the same 40+checksum shape are unresolved. Do not assume the scannable API-token grammar.
 
 **False-positive / false-negative risks**
@@ -253,7 +257,35 @@ GitHub secret-scanning partner listings show that a provider participates in sca
 
 **Decision:** **GO** for `cfk_`, `cfut_`, and `cfat_` scannable credentials. **NO-GO** for unprefixed legacy Cloudflare strings. **DEFER** `cfoat_`.
 
-Checksum verification is optional, matching current GitHub practice. An implementation may match the documented shape without proving the CRC.
+The first implementation should use format-only detection. Offline checksum verification remains a later option only after the algorithm, input, and encoding are established. This research PR does not implement checksum verification.
+
+#### Checksum comparison
+
+| Approach | What it checks | False positives | False negatives | Compatibility / evolution | Complexity and cost |
+| --- | --- | --- | --- | --- | --- |
+| Format-only | Prefix + documented body/checksum **shape** | Shape-matching placeholders or wrong-checksum lookalikes can match | Misses truncated pastes, pre-2026 unprefixed credentials, and any live token that does not match the chosen shape | Survives unpublished checksum-algorithm details; a later format change can still break the shape | Small regex rule; one linear scan |
+| Offline CRC32, if later specified | Format plus a local checksum | Can reject some wrong-checksum lookalikes | A wrong algorithm, input, or encoding would reject genuine tokens | A checksum-width or algorithm change would require a rule update | Extra work per candidate; cheap for paste-sized input, but only if the spec is complete |
+| Network or live verification | Whether Cloudflare accepts the credential | Out of scope for SafePaste | Out of scope | Requires contacting Cloudflare | Forbidden by current privacy constraints |
+
+**Verified**
+
+- Official docs publish a checksum suffix and, in the DLP changelog, name CRC32.
+- DLP docs publish an 8-character hex checksum after 40 alphanumeric characters.
+- Official docs reviewed for this research do not publish the CRC32 polynomial, initialization, reflection, or final XOR; whether the hashed input is the 40-character body, the prefix plus body, or another span; or whether the hex suffix is uppercase, lowercase, or mixed.
+
+**Assumption**
+
+- Format-only matching of the DLP shape is sufficient for a first SafePaste rule, consistent with current GitHub rules that also do not verify CRC32.
+- A generic CRC32 helper is **not** assumed sufficient. IEEE / zlib CRC32 is a common default, but Cloudflare has not published enough detail to treat that choice as verified.
+
+**Unresolved**
+
+- Exact checksum algorithm parameters.
+- Exact checksum input.
+- Exact checksum encoding, including hex case.
+- Whether every currently issued scannable credential still uses the same CRC32 suffix described in the 2026-04-14 changelog.
+
+Third-party scanners are non-authoritative and are not used here to invent the missing checksum specification. If a later implementation wants checksum verification, it must first establish those details from official Cloudflare documentation or source.
 
 ### 3.5 Hugging Face access tokens
 
@@ -454,7 +486,12 @@ Checksum verification is optional, matching current GitHub practice. An implemen
 
 ## 4. Evaluation matrix
 
-Scoring: 5 is best for confidence, impact, and low FP risk; 5 is worst for complexity and maintenance. Rank uses confidence first, then impact, then FP risk, then complexity, then maintenance. Provider count is not a ranking goal.
+Scoring: 5 is best for confidence, impact, and low FP risk; 5 is worst for complexity and maintenance. Provider count is not a ranking goal. The scores below are unchanged from the original research pass.
+
+Research priority and implementation order are separate:
+
+- **Research priority** uses detection confidence, then security impact, then false-positive risk.
+- **Implementation order** uses incremental delivery, implementation complexity, regression risk, and maintenance cost.
 
 | Candidate | Decision | Confidence | Impact | FP risk | Complexity | Maintenance | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -474,30 +511,59 @@ Scoring: 5 is best for confidence, impact, and low FP risk; 5 is worst for compl
 | GitLab custom / instance prefixes | **NO-GO** as a default rule | 1 | 2 | 1 | 4 | 5 | Prefix is administrator-defined |
 | Stripe `pk_*` publishable keys | **NO-GO** | 5 | 1 | 1 if warned | 1 | 1 | Public identifiers; must not warn |
 
-### GO ranking
+### GO research priority
 
-1. **Cloudflare scannable credentials** — highest new-provider confidence, distinctive prefixes, documented length and checksum shape, low FP risk, small implementation.
-2. **AWS `ASIA` IDs** — smallest code change and same semantics as the existing AWS rule. Ranked after Cloudflare because an ID is weaker evidence of a leaked secret.
-3. **GitLab default-prefix access tokens** — high impact, but two live shapes and prefix customization increase maintenance.
-4. **PEM private keys** — highest practical impact among remaining GO items, but multiline detection is a different rule class and should not be the first token PR.
+Using the unchanged scores, confidence first, then impact, then FP risk:
+
+1. **Cloudflare scannable credentials** — confidence 5, impact 4, FP risk 5. Highest new-provider detection confidence.
+2. **PEM private keys** — confidence 4, impact 5, FP risk 4. Highest remaining security impact among GO items.
+3. **GitLab default-prefix access tokens** — confidence 4, impact 4, FP risk 4.
+4. **AWS `ASIA` IDs** — confidence 4, impact 3, FP risk 4. An ID is weaker evidence of a leaked secret than a private key or token.
+
+Complexity and maintenance are recorded in the matrix, but they are not research-priority keys.
+
+### Implementation order
+
+The recommended implementation order is intentionally different from research priority:
+
+1. [#58](https://github.com/necoz-oss/safe-paste/issues/58) — Cloudflare scannable credentials. Highest research priority and still a small prefixed-token change.
+2. [#59](https://github.com/necoz-oss/safe-paste/issues/59) — AWS `ASIA` Access Key IDs. Lowest complexity and maintenance; same family as the existing `AKIA` rule.
+3. [#60](https://github.com/necoz-oss/safe-paste/issues/60) — GitLab default-prefix access tokens. Still a prefixed-token rule, but two live shapes raise implementation and maintenance cost.
+4. [#61](https://github.com/necoz-oss/safe-paste/issues/61) — PEM private-key blocks. Highest remaining research impact, but multiline detection is a different rule class with higher complexity and regression risk.
+
+AWS `ASIA` is implemented before PEM and GitLab because it is the smallest incremental delivery after Cloudflare, not because its research-priority score is higher. PEM stays last because it needs separate multiline semantics, not because its impact score was reduced.
 
 ## 5. Recommended next implementation PR
 
 Implement **Cloudflare scannable API credentials only**:
 
 - Detect `cfk_`, `cfut_`, and `cfat_` plus 40 alphanumeric characters and an 8-character hex checksum.
+- Use format-only matching. Do not add production checksum verification until the CRC32 algorithm, input, and encoding are established.
 - Do not detect unprefixed legacy keys.
 - Do not detect `cfoat_` until Cloudflare documents that format.
 - Do not add network verification.
 - Reuse existing Core registration, overlap handling, and secret-free findings.
+- Reuse `scripts/research/corpus.json` for positive, negative, boundary, overlap, and multi-token cases.
 
 Follow with AWS `ASIA` IDs as a separate small AWS-family PR. Keep GitLab, PEM, pairing, and all DEFER candidates out of that first PR.
+
+## 5.1 Reproducing the research evaluation
+
+```sh
+npx vitest run --config scripts/research/vitest.config.ts
+```
+
+That command loads `scripts/research/corpus.json`, evaluates current Core and the isolated research GO matchers, checks categories and UTF-16 ranges, prints a pass/fail summary, and exits non-zero on expectation failure. The command is optional and is not part of `npm run check` or CI. Research matchers live under `scripts/research/` and are not registered in `defaultRules` or included in the extension bundle.
+
+The synthetic evaluation shows whether the documented shapes match the corpus. It does not prove that a matched string is a live credential, and it does not verify Cloudflare checksums.
 
 ## 6. Follow-up implementation issues
 
 Existing issues were checked before these were opened. None already covered these Core provider rules. Issue #56 is adapter/site support, not Core token rules.
 
-| Order | Issue | Scope |
+The table below is implementation order, not research priority.
+
+| Implementation order | Issue | Scope |
 | --- | --- | --- |
 | 1 | [#58](https://github.com/necoz-oss/safe-paste/issues/58) | Cloudflare scannable `cfk_` / `cfut_` / `cfat_` credentials |
 | 2 | [#59](https://github.com/necoz-oss/safe-paste/issues/59) | AWS temporary `ASIA` Access Key IDs |

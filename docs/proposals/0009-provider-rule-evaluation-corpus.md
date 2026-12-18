@@ -1,35 +1,46 @@
 # Research 0009: Provider-rule evaluation corpus
 
 - **Status:** Research complete; no production rules added
-- **Version:** 1.0.0
+- **Version:** 1.1.0
 - **Date:** 2026-12-18
 - **Related Issue:** [#55](https://github.com/necoz-oss/safe-paste/issues/55)
 - **Research:** [0009 provider token rule evaluation](0009-provider-token-rule-research.md)
+- **Machine-readable corpus:** [`scripts/research/corpus.json`](../../scripts/research/corpus.json)
 
-This corpus contains only synthetic, non-functional strings. None of the values were issued by a provider, and none were verified over the network. Official documentation placeholders such as `ASIAIOSFODNN7EXAMPLE` appear only where the research cites a public AWS example.
+This document describes the synthetic evaluation corpus. The evaluated cases live in `scripts/research/corpus.json` so the research check can be reproduced without copying every sample twice. All values are synthetic and non-functional. None were issued by a provider, and none were verified over the network. Official documentation placeholders such as `ASIAIOSFODNN7EXAMPLE` appear only where the research cites a public AWS example.
 
-Some DEFER samples are written in split form, such as `sk_` + `live_` + `SYNTHETIC...`, so the research documents can be published without GitHub secret-scanning push protection treating a synthetic placeholder as a live credential. Local evaluation concatenated those pieces before matching.
+Some DEFER and public-identifier samples are stored as split `parts` in the JSON corpus, and are shown below in the same split form, so publication does not present a contiguous string that GitHub secret-scanning push protection might treat as a live credential. The evaluator concatenates those parts before matching.
 
 The corpus is an evaluation aid for research. It is not a production fixture set and is not executed by CI.
 
-## 1. How to read the expectations
+## 1. How to reproduce the evaluation
+
+```sh
+npx vitest run --config scripts/research/vitest.config.ts
+```
+
+The command evaluates current Core `defaultRules` and the isolated research GO matchers independently, then runs a combined research pass for overlap and multi-token cases. It checks expected categories, matched text, and UTF-16 ranges, prints a pass/fail summary, and exits non-zero when an expectation fails. Research matchers are not registered in `defaultRules` and are not included in the extension bundle.
 
 | Column | Meaning |
 | --- | --- |
 | Current Core | Result of `detect()` with today's `defaultRules` |
 | Proposed GO rule | Expected result if the research GO specification were implemented later |
-| Ordinary content | Whether a match would incorrectly flag common developer text |
+| Combined | Result of current Core plus the research GO matchers |
 
 GO specifications used for this evaluation:
 
 - Cloudflare: `(cfk_|cfut_|cfat_)` + 40 alphanumeric characters + 8 hex characters, with `[A-Za-z0-9_]` lookaround boundaries. Checksum is **not** verified.
 - AWS `ASIA`: `ASIA` + 16 uppercase alphanumeric characters, same boundaries as the existing `AKIA` rule.
 - GitLab default prefix: `glpat-` plus either a 20-character body from `[A-Za-z0-9_-]` or the official routable dotted form. The 20-character alphabet is an evaluation assumption, not a fully published GitLab charset. Custom and instance prefixes are excluded. Trailing sentence punctuation such as `.` remains outside the match.
-- PEM: a complete `BEGIN`/`END` block whose label is a private-key label. Public keys, certificates, and CSRs are excluded.
+- PEM: a complete `BEGIN`/`END` block whose label is a private-key label. Public keys, certificates, and CSRs are excluded. The research matcher accepts LF and CRLF bodies.
 
 DEFER and NO-GO candidates are included so later work can reuse the same negative cases. They are **not** proposed for matching in the next implementation PR.
 
-## 2. Synthetic sample catalog
+A passing synthetic evaluation shows that the documented shapes match this corpus. It does not prove that a matched string is a live credential, and it does not establish Cloudflare's checksum algorithm.
+
+## 2. Representative synthetic samples
+
+The JSON corpus is the source of truth for expected matches. The samples below are the representative values used by those cases.
 
 ### 2.1 Cloudflare scannable credentials (GO)
 
@@ -75,7 +86,7 @@ export AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
 export AWS_SESSION_TOKEN=SYNTHETICSESSIONTOKENPLACEHOLDER
 ```
 
-The unprefixed secret-key example is an official AWS documentation placeholder. Matching that 40-character secret by itself remains **NO-GO**.
+The unprefixed secret-key example is an official AWS documentation placeholder. Matching that 40-character secret by itself remains **NO-GO**. The GO `ASIA` specification detects only the ID line.
 
 ### 2.3 GitLab default-prefix access tokens (GO)
 
@@ -116,23 +127,7 @@ c3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=
 -----END PRIVATE KEY-----
 ```
 
-Encrypted and legacy labels:
-
-```text
------BEGIN ENCRYPTED PRIVATE KEY-----
-c3ludGhldGljLWVuY3J5cHRlZC1ibG9jaw==
------END ENCRYPTED PRIVATE KEY-----
-
------BEGIN RSA PRIVATE KEY-----
-c3ludGhldGljLXJzYS1ibG9jaw==
------END RSA PRIVATE KEY-----
-
------BEGIN OPENSSH PRIVATE KEY-----
-c3ludGhldGljLW9wZW5zc2gtYmxvY2s=
------END OPENSSH PRIVATE KEY-----
-```
-
-Public and non-secret PEM blocks that must not match a private-key rule:
+Encrypted and legacy labels are included in the JSON corpus as complete blocks with the same non-key body style. Public and non-secret PEM blocks that must not match a private-key rule:
 
 ```text
 -----BEGIN PUBLIC KEY-----
@@ -201,15 +196,17 @@ sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 
 ## 3. Paste-context cases
 
+These contexts are encoded in `scripts/research/corpus.json` as `markdown-overlap-context`, `json-multiple-providers`, `shell-multiple-providers`, `paste-boundary-punctuation`, `multiple-tokens-one-paste`, and `neighboring-current-core-and-deferrals`.
+
 ### 3.1 Markdown
 
-```markdown
+````markdown
 Use `cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd` only in local env files.
 
 ```bash
 export CLOUDFLARE_API_TOKEN=cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd
 ```
-```
+````
 
 ### 3.2 JSON
 
@@ -264,7 +261,7 @@ The JWT above is the well-known public jwt.io example, not a private credential.
 
 ## 4. Current Core evaluation
 
-Evaluated on 2026-12-18 against `defaultRules` with a one-off local script. No production rule was added.
+Reproduce with the command in section 1. The current corpus run found:
 
 | Sample group | Current Core result |
 | --- | --- |
@@ -280,21 +277,21 @@ Evaluated on 2026-12-18 against `defaultRules` with a one-off local script. No p
 | jwt.io public example | Matches `jwt` |
 | Ordinary hashes, UUIDs, env-var names, and prefix mentions | No findings |
 
-Current Core therefore does not already cover the researched candidates, and it does not false-positive on the ordinary-content cases in this corpus.
+Current Core therefore does not already cover the researched candidates in this corpus, and it does not false-positive on the ordinary-content cases encoded there.
 
 ## 5. Proposed GO-rule evaluation
 
-This section records whether each proposed GO specification can detect the intended synthetic secrets without flagging ordinary developer content. The proposed matchers were run locally for research only and were not committed.
+This section records whether each proposed GO specification can detect the intended synthetic secrets without flagging the ordinary developer content in this corpus. The research matchers live under `scripts/research/` and are not production rules.
 
 ### 5.1 Cloudflare scannable credentials
 
-Detected:
+Detected in the corpus:
 
 - standalone `cfk_`, `cfut_`, and `cfat_` samples
 - Markdown, JSON, shell `Authorization: Bearer`, env assignment, and parenthesized paste
 - two Cloudflare tokens in one paste
 
-Rejected:
+Rejected in the corpus:
 
 - truncated body or checksum
 - extra trailing alphanumeric character
@@ -306,17 +303,17 @@ Rejected:
 
 Ordinary developer content such as hashes, UUIDs, and prefix mentions stayed unmatched. A 40-character alphanumeric run without a Cloudflare prefix stayed unmatched.
 
-Residual risk: a synthetic string with the documented shape matches even if its checksum is wrong, because this evaluation follows current GitHub practice and does not require offline CRC verification. Cloudflare documents CRC32, so a later implementation may add optional checksum verification without changing the prefix-and-length contract.
+Residual risk: a synthetic string with the documented shape matches even if its checksum is wrong, because this evaluation does not require offline CRC verification. Official Cloudflare pages name a checksum and, in the DLP changelog, CRC32, but they do not publish the algorithm parameters, input bytes, or encoding. Format-only matching is the recommended first implementation. A later checksum check needs that missing specification; a generic CRC32 helper is not assumed sufficient.
 
 ### 5.2 AWS `ASIA` Access Key IDs
 
-Detected:
+Detected in the corpus:
 
 - `ASIA0123456789ABCDEF`
 - official docs example `ASIAIOSFODNN7EXAMPLE`
 - quoted and env-assignment forms
 
-Rejected:
+Rejected in the corpus:
 
 - lowercase `asia...`
 - 19-character and 21-character variants
@@ -325,18 +322,18 @@ Rejected:
 
 Ordinary content stayed unmatched. The same identifier-not-secret caveat as `AKIA` applies: detecting `ASIA` does not prove that the secret access key or session token leaked.
 
-Pairing the ID with nearby secret and session-token lines is out of scope for this GO rule.
+Pairing the ID with nearby secret and session-token lines is out of scope for this GO rule. The pairing sample matches only the `ASIA` ID.
 
 ### 5.3 GitLab default-prefix access tokens
 
-Detected:
+Detected in the corpus:
 
 - `glpat-` plus 20 alphanumeric characters
 - hyphenated 20-character `set_token`-style body
 - synthetic routable token
 - Git URL, `PRIVATE-TOKEN` header, env assignment, and trailing sentence period
 
-Rejected:
+Rejected in the corpus:
 
 - bare `glpat-` or short bodies
 - 19-character body
@@ -350,27 +347,28 @@ Residual risk: the legacy alphabet is not fully specified. A later implementatio
 
 ### 5.4 PEM private-key blocks
 
-Detected:
+Detected in the corpus:
 
 - complete `PRIVATE KEY` block
 - `ENCRYPTED PRIVATE KEY`
-- legacy `RSA PRIVATE KEY` and `OPENSSH PRIVATE KEY` if those labels are included in the later design
+- legacy `RSA PRIVATE KEY` and `OPENSSH PRIVATE KEY`
+- a CRLF `PRIVATE KEY` block
 
-Rejected:
+Rejected in the corpus:
 
 - `PUBLIC KEY`
 - `CERTIFICATE`
 - `CERTIFICATE REQUEST`
 - truncated block with no `END` line
 
-A PEM body of Base64 did not match the JWT rule. Multiline detection is a different rule class from prefixed tokens and must remain a separate implementation.
+A PEM body of Base64 did not match the JWT rule. Multiline detection is a different rule class from prefixed tokens and must remain a separate implementation. The research matcher requires a matching END label and does not attempt one-line collapsed PEM.
 
 ## 6. DEFER and NO-GO corpus results
 
-Proposed GO rules did not match Stripe, Slack, Hugging Face, Anthropic, npm, `cfoat_`, custom GitLab prefixes, unprefixed Cloudflare strings, or Stripe publishable keys.
+Proposed GO rules did not match Stripe, Slack, Hugging Face, Anthropic, npm, `cfoat_`, custom GitLab prefixes, unprefixed Cloudflare strings, or Stripe publishable keys in this corpus.
 
 Those DEFER samples are intentionally prefix-shaped. Matching them now would require inventing unpublished body bounds. Public `pk_*` keys must remain unmatched even if a later Stripe rule is approved.
 
 ## 7. Conclusion
 
-The GO specifications can distinguish the intended synthetic secrets from the ordinary developer content in this corpus. Current Core leaves the new candidate samples unmatched. The next implementation PR should add only Cloudflare scannable credentials and reuse this corpus for positive, negative, boundary, and multi-token tests.
+The GO specifications distinguish the intended synthetic secrets from the ordinary developer content encoded in `scripts/research/corpus.json`. Current Core leaves the new candidate samples unmatched. That is a synthetic shape result only. The next implementation PR should add only Cloudflare scannable credentials, using format-only matching, and reuse this corpus for positive, negative, boundary, overlap, and multi-token tests.

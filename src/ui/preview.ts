@@ -12,6 +12,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   github_app_refresh_token: 'GitHub App Refresh Token',
   openai_api_key: 'OpenAI API Key',
   aws_access_key_id: 'AWS Access Key ID',
+  cloudflare_api_token: 'Cloudflare API Token',
   jwt: 'JSON Web Token',
   database_url: 'Database URL with Credentials',
 };

@@ -3,6 +3,12 @@ import type { DetectorRule, TextRange } from '../../src/core/types';
 /**
  * Research-only GO matchers for issue #55.
  * These rules are not registered in defaultRules and are not bundled.
+ *
+ * When a candidate is implemented in production Core, keep its historical
+ * research matcher for the isolated proposed-GO evaluation, and move it out of
+ * `remainingExperimentalGoRules`. Combined evaluation then uses production
+ * `defaultRules` plus only the still-unimplemented matchers, so an implemented
+ * provider is not registered twice.
  */
 
 function regexRule(
@@ -87,9 +93,19 @@ export const pemPrivateKeyRule: DetectorRule = {
   },
 };
 
-export const proposedGoRules: readonly DetectorRule[] = [
+/** Historical research matchers whose production rules now live in defaultRules. */
+export const implementedResearchGoRules: readonly DetectorRule[] = [
   cloudflareScannableRule,
+];
+
+/** Remaining research-only GO matchers that are not yet production rules. */
+export const remainingExperimentalGoRules: readonly DetectorRule[] = [
   awsAsiaAccessKeyIdRule,
   gitlabAccessTokenRule,
   pemPrivateKeyRule,
+];
+
+export const proposedGoRules: readonly DetectorRule[] = [
+  ...implementedResearchGoRules,
+  ...remainingExperimentalGoRules,
 ];

@@ -1,7 +1,7 @@
 # Research 0009: Provider-rule evaluation corpus
 
-- **Status:** Research complete; no production rules added
-- **Version:** 1.1.0
+- **Status:** Research complete. Historical research baseline; corpus expectations were updated in v1.2.0 after Cloudflare production detection landed.
+- **Version:** 1.2.0
 - **Date:** 2026-12-18
 - **Related Issue:** [#55](https://github.com/necoz-oss/safe-paste/issues/55)
 - **Research:** [0009 provider token rule evaluation](0009-provider-token-rule-research.md)
@@ -21,11 +21,13 @@ npx vitest run --config scripts/research/vitest.config.ts
 
 The command evaluates current Core `defaultRules` and the isolated research GO matchers independently, then runs a combined research pass for overlap and multi-token cases. It checks expected categories, matched text, and UTF-16 ranges, prints a pass/fail summary, and exits non-zero when an expectation fails. Research matchers are not registered in `defaultRules` and are not included in the extension bundle.
 
+After a GO candidate is implemented, keep the historical proposed-GO matcher evaluation, update Current Core expectations to the new production result, and exclude that implemented matcher from the combined experimental run so the production rule is not registered twice. Remaining unimplemented GO matchers stay in the combined pass. See `scripts/research/README.md`.
+
 | Column | Meaning |
 | --- | --- |
 | Current Core | Result of `detect()` with today's `defaultRules` |
-| Proposed GO rule | Expected result if the research GO specification were implemented later |
-| Combined | Result of current Core plus the research GO matchers |
+| Proposed GO rule | Historical research matcher result for the GO specification |
+| Combined | Result of current Core plus remaining unimplemented research GO matchers |
 
 GO specifications used for this evaluation:
 
@@ -261,7 +263,9 @@ The JWT above is the well-known public jwt.io example, not a private credential.
 
 ## 4. Current Core evaluation
 
-Reproduce with the command in section 1. The current corpus run found:
+This section records the research-time baseline from corpus v1.1.0, before Cloudflare production detection. Later implementation work updates `scripts/research/corpus.json` Current Core expectations; it does not rewrite this historical table.
+
+Reproduce the original research command in section 1. The research-time corpus run found:
 
 | Sample group | Current Core result |
 | --- | --- |
@@ -371,4 +375,4 @@ Those DEFER samples are intentionally prefix-shaped. Matching them now would req
 
 ## 7. Conclusion
 
-The GO specifications distinguish the intended synthetic secrets from the ordinary developer content encoded in `scripts/research/corpus.json`. Current Core leaves the new candidate samples unmatched. That is a synthetic shape result only. The next implementation PR should add only Cloudflare scannable credentials, using format-only matching, and reuse this corpus for positive, negative, boundary, overlap, and multi-token tests.
+The GO specifications distinguish the intended synthetic secrets from the ordinary developer content encoded in `scripts/research/corpus.json`. At research time, Current Core left the new candidate samples unmatched. That is a synthetic shape result only. Issue #58 later implemented Cloudflare scannable credentials with format-only matching and reused this corpus for positive, negative, boundary, overlap, and multi-token tests. Remaining GO candidates stay unimplemented until their own issues.

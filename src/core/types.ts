@@ -21,6 +21,7 @@ export type FindingCategory =
   | 'github_app_refresh_token'
   | 'openai_api_key'
   | 'aws_access_key_id'
+  | 'cloudflare_api_token'
   | 'jwt'
   | 'database_url'
   | (string & {});

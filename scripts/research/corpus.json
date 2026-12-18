@@ -1,41 +1,47 @@
 {
-  "version": "1.1.0",
-  "notes": "Synthetic non-functional credentials only. Split parts keep DEFER and public-identifier samples from forming contiguous secret-scanning tokens in source.",
+  "version": "1.2.0",
+  "notes": "Synthetic non-functional credentials only. Split parts keep DEFER and public-identifier samples from forming contiguous secret-scanning tokens in source. Corpus v1.2.0 updates Current Core and combined expectations after production Cloudflare detection landed; historical proposed-GO Cloudflare expectations remain unchanged.",
   "cases": [
     {
       "id": "cf-positive-cfk",
       "kind": "positive",
       "text": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "cloudflare_api_token", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" }
+      ],
       "proposedGo": [
         { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" }
       ],
       "combined": [
-        { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" }
+        { "category": "cloudflare_api_token", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" }
       ]
     },
     {
       "id": "cf-positive-cfut",
       "kind": "positive",
       "text": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+      ],
       "proposedGo": [
         { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
       ],
       "combined": [
-        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
       ]
     },
     {
       "id": "cf-positive-cfat",
       "kind": "positive",
       "text": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "cloudflare_api_token", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" }
+      ],
       "proposedGo": [
         { "category": "cloudflare_scannable", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" }
       ],
       "combined": [
-        { "category": "cloudflare_scannable", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" }
+        { "category": "cloudflare_api_token", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" }
       ]
     },
     {
@@ -257,7 +263,9 @@
       "id": "paste-boundary-punctuation",
       "kind": "boundary",
       "text": "https://user:glpat-0123456789abcdefghij@gitlab.example.com/group/project.git\n(cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd)\n\"ASIA0123456789ABCDEF\",\nglpat-0123456789abcdefghij.",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+      ],
       "proposedGo": [
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
         { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
@@ -266,7 +274,7 @@
       ],
       "combined": [
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
-        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
         { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" },
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" }
       ]
@@ -301,14 +309,17 @@
       "id": "markdown-overlap-context",
       "kind": "overlap",
       "text": "Use `cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd` only in local env files.\n\n```bash\nexport CLOUDFLARE_API_TOKEN=cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd\n```",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+      ],
       "proposedGo": [
         { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
         { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
       ],
       "combined": [
-        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
-        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
       ]
     },
     {
@@ -362,14 +373,16 @@
         "SYNTHETICPUBLICIDENTIFIER0001",
         "\"\n}"
       ],
-      "currentCore": [],
+      "currentCore": [
+        { "category": "cloudflare_api_token", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" }
+      ],
       "proposedGo": [
         { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" },
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
         { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
       ],
       "combined": [
-        { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" },
+        { "category": "cloudflare_api_token", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" },
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
         { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
       ]
@@ -378,14 +391,16 @@
       "id": "shell-multiple-providers",
       "kind": "multiple",
       "text": "curl --header \"Authorization: Bearer cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd\" \\\n  \"https://api.cloudflare.com/client/v4/user/tokens/verify\"\n\nexport GITLAB_TOKEN=glpat-0123456789abcdefghij\nPRIVATE-TOKEN: glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+      ],
       "proposedGo": [
         { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
         { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
       ],
       "combined": [
-        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
         { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
       ]
@@ -395,6 +410,8 @@
       "kind": "multiple",
       "text": "primary=cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd\nsecondary=cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef\ngitlab=glpat-0123456789abcdefghij\naws=ASIA0123456789ABCDEF\ngithub=ghp_syntheticClassicDummyToken1234567890",
       "currentCore": [
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_api_token", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" },
         { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" }
       ],
       "proposedGo": [
@@ -404,8 +421,8 @@
         { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
       ],
       "combined": [
-        { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
-        { "category": "cloudflare_scannable", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" },
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "cloudflare_api_token", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" },
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
         { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" },
         { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" }

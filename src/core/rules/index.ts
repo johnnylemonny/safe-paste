@@ -1,5 +1,6 @@
 import type { DetectorRule } from '../types';
 import { awsAccessKeyIdRule } from './aws';
+import { cloudflareApiTokenRule } from './cloudflare';
 import { databaseUrlRule } from './database_url';
 import { jwtRule } from './jwt';
 import {
@@ -14,6 +15,7 @@ import {
 import { openaiApiKeyRule } from './openai';
 
 export * from './aws';
+export * from './cloudflare';
 export * from './database_url';
 export * from './jwt';
 export * from './github_pat';
@@ -26,6 +28,7 @@ export const defaultRules: readonly DetectorRule[] = [
   ...defaultMvpRules,
   openaiApiKeyRule,
   awsAccessKeyIdRule,
+  cloudflareApiTokenRule,
   jwtRule,
   databaseUrlRule,
 ];
@@ -39,4 +42,5 @@ export {
   githubAppRefreshTokenRule,
   openaiApiKeyRule,
   awsAccessKeyIdRule,
+  cloudflareApiTokenRule,
 };

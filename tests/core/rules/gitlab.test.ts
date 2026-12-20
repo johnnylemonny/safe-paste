@@ -35,6 +35,39 @@ describe('GitLab access token detector', () => {
     ]);
   });
 
+  it('rejects extended dotted routable runs without partially redacting them', () => {
+    const extended = [
+      `${routable}.bad`,
+      `${routable}.bad.more`,
+      `${routable}.01.0w09zyvoh`,
+      `${routable}-suffix`,
+      `${routable}_suffix`,
+    ];
+    for (const token of extended) {
+      expect(Array.from(gitlabAccessTokenRule.detect(token)), token).toEqual([]);
+      const result = detect(token, { rules: [gitlabAccessTokenRule] });
+      expect(result.status, token).toBe('clean');
+    }
+  });
+
+  it('rejects malformed routable suffixes and does not fall back to a legacy prefix', () => {
+    const malformed = [
+      `glpat-${'A'.repeat(20)}.01.0w09zyvoh`,
+      `glpat-${'A'.repeat(27)}.01.0w09zyvo!`,
+      `${routable}.01.0w09zyvo!`,
+    ];
+    for (const token of malformed) {
+      expect(Array.from(gitlabAccessTokenRule.detect(token)), token).toEqual([]);
+    }
+  });
+
+  it('preserves a terminal sentence period while rejecting dotted continuations', () => {
+    const sentence = `${routable}.`;
+    const range = Array.from(gitlabAccessTokenRule.detect(sentence));
+    expect(range).toEqual([{ start: 0, end: routable.length }]);
+    expect(sentence.slice(range[0]!.start, range[0]!.end)).toBe(routable);
+  });
+
   it('rejects malformed, custom-prefixed, and other GitLab token strings', () => {
     const values = [
       'glpat-', 'glpat-short', 'glpat-0123456789abcdefghi',

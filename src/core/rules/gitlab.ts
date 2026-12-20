@@ -7,7 +7,7 @@ import type { DetectorRule, TextRange } from '../types';
  * checksum values are not verified.
  */
 export const GITLAB_ACCESS_TOKEN_REGEX =
-  /(?<![A-Za-z0-9_-])(glpat-(?:[A-Za-z0-9_-]{27,300}\.[0-9a-z]{2}\.[0-9a-z]{9}|[A-Za-z0-9_-]{20}(?![A-Za-z0-9_-]|\.[0-9a-z]{2}\.)))(?![A-Za-z0-9_-])/g;
+  /(?<![A-Za-z0-9_-])(glpat-(?:[A-Za-z0-9_-]{27,300}\.[0-9a-z]{2}\.[0-9a-z]{9}|[A-Za-z0-9_-]{20}(?![A-Za-z0-9_-]|\.[0-9a-z]{2}\.)))(?![A-Za-z0-9_-]|\.(?=[A-Za-z0-9_-]))/g;
 
 export const gitlabAccessTokenRule: DetectorRule = {
   id: 'gitlab_access_token',

@@ -40,16 +40,18 @@ Both rules follow the centralized finding metadata contract (#16), return only v
 ### 2.2 AWS Access Key ID (`aws_access_key_id`)
 
 - **Category:** `aws_access_key_id`
-- **Mask:** `AKIA••••••••`
+- **Mask:** `AKIA••••••••` (shared fixed mask for both prefixes)
 - **Replacement Text:** `[REDACTED_AWS_KEY]`
 - **Regular Expression:**
   ```regex
-  (?<![A-Za-z0-9_])(AKIA[A-Z0-9]{16})(?![A-Za-z0-9_])
+  (?<![A-Za-z0-9_])((?:AKIA|ASIA)[A-Z0-9]{16})(?![A-Za-z0-9_])
   ```
 - **False-Positive Rationale:**
-  - Targets long-term IAM access key IDs starting with `AKIA` followed by 16 uppercase alphanumeric characters (20 UTF-16 code units total).
+  - Targets long-term IAM access key IDs starting with `AKIA` and temporary STS access key IDs starting with `ASIA`, each followed by exactly 16 uppercase alphanumeric characters (20 UTF-16 code units total).
+  - Both prefixes reuse one finding type, mask, and replacement. An access key ID is an identifier, not the associated secret access key or session token; detection alone does not establish that the full temporary credential set or key pair was exposed.
   - Unprefixed 40-character AWS Secret Access Keys are intentionally excluded due to high false-positive rates on arbitrary hashes and random tokens.
-  - Boundary guards include `_` (`(?<![A-Za-z0-9_])` / `(?![A-Za-z0-9_])`), consistent with `github_pat.ts`, to avoid matching substrings of constant names such as `MY_AKIA...`.
+  - Boundary guards include `_` (`(?<![A-Za-z0-9_])` / `(?![A-Za-z0-9_])`), consistent with `github_pat.ts`, to avoid matching substrings of constant names such as `MY_AKIA...` and `MY_ASIA...`.
+  - Unprefixed secret access keys and standalone session tokens remain excluded. If an associated secret may have been exposed, investigate and revoke it with AWS; an ID match by itself is not proof of compromise.
 
 ---
 

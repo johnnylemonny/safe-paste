@@ -270,7 +270,7 @@ Reproduce the original research command in section 1. The research-time corpus r
 | Sample group | Current Core result |
 | --- | --- |
 | Cloudflare scannable, truncated, legacy, and `cfoat_` samples | No findings |
-| AWS `ASIA` IDs, including the official docs example | No findings |
+| AWS `ASIA` IDs, including the official docs example | Matches `aws_access_key_id` (updated after Issue #59 implementation) |
 | Existing AWS `AKIA0123456789ABCDEF` | Matches `aws_access_key_id` |
 | GitLab `glpat-` legacy and routable samples | No findings |
 | PEM private-key and public-key blocks | No findings |

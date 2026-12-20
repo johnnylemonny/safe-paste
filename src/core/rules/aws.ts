@@ -1,10 +1,10 @@
 import type { DetectorRule, TextRange } from '../types';
 
 /**
- * Regular expression for long-term AWS Access Key IDs.
+ * Regular expression for AWS Access Key IDs (long-term `AKIA` and temporary `ASIA`).
  *
  * Structure:
- * - Prefix: 'AKIA' (4 characters)
+ * - Prefix: 'AKIA' or 'ASIA' (4 characters)
  * - Payload: 16 uppercase alphanumeric characters (`[A-Z0-9]{16}`)
  * - Total length: 20 UTF-16 code units
  *
@@ -13,10 +13,10 @@ import type { DetectorRule, TextRange } from '../types';
  *   longer identifiers (e.g., `MY_AKIA...` or `AKIA..._TEST`).
  */
 export const AWS_ACCESS_KEY_ID_REGEX =
-  /(?<![A-Za-z0-9_])(AKIA[A-Z0-9]{16})(?![A-Za-z0-9_])/g;
+  /(?<![A-Za-z0-9_])((?:AKIA|ASIA)[A-Z0-9]{16})(?![A-Za-z0-9_])/g;
 
 /**
- * Detector rule for AWS Access Key IDs (`AKIA...`).
+ * Detector rule for AWS Access Key IDs (`AKIA...` and `ASIA...`).
  * Yields matched UTF-16 code unit intervals without constructing Finding objects.
  */
 export const awsAccessKeyIdRule: DetectorRule = {

@@ -31,7 +31,7 @@ Current default rules and replacement labels:
 | GitHub Classic / Fine-grained PAT | `github_pat_*` | `[REDACTED_GITHUB_PAT]` |
 | GitHub OAuth / App tokens | `github_*_token` | `[REDACTED_GITHUB_TOKEN]` |
 | OpenAI API key | `openai_api_key` | `[REDACTED_OPENAI_KEY]` |
-| AWS long-term Access Key ID (`AKIA`) | `aws_access_key_id` | `[REDACTED_AWS_KEY]` |
+| AWS long-term and temporary Access Key IDs (`AKIA` / `ASIA`) | `aws_access_key_id` | `[REDACTED_AWS_KEY]` |
 | JWT-like token | `jwt` | `[REDACTED_JWT]` |
 | Database URL with credentials | `database_url` | `[REDACTED_DATABASE_URL]` |
 
@@ -48,7 +48,7 @@ Current default rules and replacement labels:
 
 - OpenAI matching already rejects hyphenated `sk-` vendors, including Anthropic `sk-ant-...`. A future Anthropic rule would not collide with the current OpenAI rule.
 - Stripe keys use underscores (`sk_live_`), so they also miss the OpenAI rule. The synthetic OpenAI tests already treat Stripe-shaped strings as non-matches.
-- AWS detection covers only long-term `AKIA` IDs. Temporary `ASIA` IDs and unprefixed secret access keys are documented exclusions.
+- AWS detection covers long-term `AKIA` and temporary `ASIA` access key IDs. Unprefixed secret access keys and session tokens remain excluded.
 - JWT detection can match a JWT-shaped substring. A prefixed token whose body is itself a JWT needs an explicit overlap note if both rules can fire.
 - Database URL detection is independent of token prefixes.
 - PEM private keys, multiline blocks, and AWS credential pairing are outside current Core.
@@ -402,6 +402,8 @@ Third-party scanners are non-authoritative and are not used here to invent the m
 **Decision:** **DEFER** until npm’s current docs or official source reconfirm the live string format. The 2021 announcement is useful history, not a complete current spec.
 
 ### 3.8 AWS temporary credentials
+
+**Implementation status:** `ASIA` access key ID detection was implemented in Core for Issue #59. The original research decision and format analysis below remain the rationale; the current production rule shares the existing AWS finding type, mask, redaction, and `[A-Za-z0-9_]` boundaries.
 
 **Official references**
 

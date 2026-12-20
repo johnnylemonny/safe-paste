@@ -1,5 +1,8 @@
 import type { DetectorRule, TextRange } from '../types';
 
+const BASE64URL_LENGTH_MODULUS = 4;
+const INVALID_BASE64URL_LENGTH_REMAINDER = 1;
+
 /**
  * Detects default-prefix GitLab access tokens. The legacy body alphabet is
  * conservatively limited to ASCII letters, digits, hyphens, and underscores.
@@ -20,7 +23,10 @@ export const gitlabAccessTokenRule: DetectorRule = {
     while ((match = regex.exec(text)) !== null) {
       const body = match[0].slice('glpat-'.length);
       const payload = body.split('.', 1)[0]!;
-      if (body.includes('.') && payload.length % 4 === 1) continue;
+      if (
+        body.includes('.') &&
+        payload.length % BASE64URL_LENGTH_MODULUS === INVALID_BASE64URL_LENGTH_REMAINDER
+      ) continue;
       yield { start: match.index, end: match.index + match[0].length };
     }
   },

@@ -99,7 +99,7 @@ glpat-0123456789abcdefghij
 glpat-token-string-here123
 ```
 
-The second value is structurally similar to GitLab's programmatic `set_token` example. It is not a live token. The legacy alphabet remains partly unresolved; the hyphenated form is included to test that uncertainty.
+The second value is structurally similar to GitLab's programmatic `set_token` example. It is not a live token. The legacy alphabet remains partly unresolved; the hyphenated form is included to test that uncertainty. The production implementation uses the corpus assumption `[A-Za-z0-9_-]` and also excludes partial matches inside longer identifier runs.
 
 Synthetic routable form generated with the official source algorithm and a dummy routing payload. This value is not registered with GitLab:
 

@@ -72,7 +72,9 @@
       "id": "gitlab-positive-legacy-alnum",
       "kind": "positive",
       "text": "glpat-0123456789abcdefghij",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" }
+      ],
       "proposedGo": [
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" }
       ],
@@ -84,7 +86,9 @@
       "id": "gitlab-positive-legacy-hyphen",
       "kind": "positive",
       "text": "glpat-token-string-here123",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "gitlab_access_token", "value": "glpat-token-string-here123" }
+      ],
       "proposedGo": [
         { "category": "gitlab_access_token", "value": "glpat-token-string-here123" }
       ],
@@ -96,7 +100,9 @@
       "id": "gitlab-positive-routable",
       "kind": "positive",
       "text": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
+      ],
       "proposedGo": [
         { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
       ],
@@ -264,7 +270,10 @@
       "kind": "boundary",
       "text": "https://user:glpat-0123456789abcdefghij@gitlab.example.com/group/project.git\n(cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd)\n\"ASIA0123456789ABCDEF\",\nglpat-0123456789abcdefghij.",
       "currentCore": [
-        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "aws_access_key_id", "value": "ASIA0123456789ABCDEF" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" }
       ],
       "proposedGo": [
         { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
@@ -374,7 +383,9 @@
         "\"\n}"
       ],
       "currentCore": [
-        { "category": "cloudflare_api_token", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" }
+        { "category": "cloudflare_api_token", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "aws_access_key_id", "value": "ASIA0123456789ABCDEF" }
       ],
       "proposedGo": [
         { "category": "cloudflare_scannable", "value": "cfk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11111111" },
@@ -392,7 +403,9 @@
       "kind": "multiple",
       "text": "curl --header \"Authorization: Bearer cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd\" \\\n  \"https://api.cloudflare.com/client/v4/user/tokens/verify\"\n\nexport GITLAB_TOKEN=glpat-0123456789abcdefghij\nPRIVATE-TOKEN: glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh",
       "currentCore": [
-        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" }
+        { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "gitlab_access_token", "value": "glpat-EREREREREREREREREREREW86MQp1OjEH.01.0w09zyvoh" }
       ],
       "proposedGo": [
         { "category": "cloudflare_scannable", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
@@ -412,6 +425,8 @@
       "currentCore": [
         { "category": "cloudflare_api_token", "value": "cfut_BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUu1234abcd" },
         { "category": "cloudflare_api_token", "value": "cfat_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcddeadbeef" },
+        { "category": "gitlab_access_token", "value": "glpat-0123456789abcdefghij" },
+        { "category": "aws_access_key_id", "value": "ASIA0123456789ABCDEF" },
         { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" }
       ],
       "proposedGo": [

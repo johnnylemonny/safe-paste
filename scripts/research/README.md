@@ -24,6 +24,6 @@ Issue #55 recorded Current Core as unmatched for the researched candidates. Afte
 - Update `currentCore` expectations to the new production Core result. Do not drop cases or weaken negative assertions.
 - Keep evaluating the historical research matcher in the isolated proposed-GO pass.
 - Move the implemented matcher from `remainingExperimentalGoRules` into `implementedResearchGoRules`. Combined evaluation must not register both the experimental matcher and the production rule.
-- Leave remaining unimplemented candidates (GitLab, PEM, and later GO items) in `remainingExperimentalGoRules`.
+- Leave remaining unimplemented candidates (PEM and later GO items) in `remainingExperimentalGoRules`.
 
 Cloudflare `cfk_` / `cfut_` / `cfat_` is the first implemented candidate. Its production category is `cloudflare_api_token`. The historical research matcher still reports `cloudflare_scannable`.

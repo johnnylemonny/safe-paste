@@ -97,11 +97,11 @@ export const pemPrivateKeyRule: DetectorRule = {
 export const implementedResearchGoRules: readonly DetectorRule[] = [
   cloudflareScannableRule,
   awsAsiaAccessKeyIdRule,
+  gitlabAccessTokenRule,
 ];
 
 /** Remaining research-only GO matchers that are not yet production rules. */
 export const remainingExperimentalGoRules: readonly DetectorRule[] = [
-  gitlabAccessTokenRule,
   pemPrivateKeyRule,
 ];
 

@@ -3,6 +3,7 @@ import { awsAccessKeyIdRule } from './aws';
 import { cloudflareApiTokenRule } from './cloudflare';
 import { databaseUrlRule } from './database_url';
 import { jwtRule } from './jwt';
+import { gitlabAccessTokenRule } from './gitlab';
 import {
   defaultMvpRules,
   githubAppInstallationTokenRule,
@@ -18,6 +19,7 @@ export * from './aws';
 export * from './cloudflare';
 export * from './database_url';
 export * from './jwt';
+export * from './gitlab';
 export * from './github_pat';
 export * from './openai';
 
@@ -31,6 +33,7 @@ export const defaultRules: readonly DetectorRule[] = [
   cloudflareApiTokenRule,
   jwtRule,
   databaseUrlRule,
+  gitlabAccessTokenRule,
 ];
 
 export {
@@ -43,4 +46,5 @@ export {
   openaiApiKeyRule,
   awsAccessKeyIdRule,
   cloudflareApiTokenRule,
+  gitlabAccessTokenRule,
 };

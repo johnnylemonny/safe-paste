@@ -130,6 +130,8 @@ GitHub secret-scanning partner listings show that a provider participates in sca
 
 **Decision:** **GO** for default-prefix `glpat-` personal/project/group/impersonation tokens, covering both the documented 20-character legacy body and the official routable form. Custom prefixes, instance prefixes, and other GitLab token families are out of scope for the first implementation. The later implementation issue must state the accepted 20-character charset. Corpus evaluation used `[A-Za-z0-9_-]` as an **assumption**, because GitLab's programmatic `set_token` example includes `-`.
 
+**Issue #60 implementation:** Core accepts the documented 20-character legacy body using the corpus assumption `[A-Za-z0-9_-]`, and routable tokens with a 27–300 character Base64URL payload, two lowercase base36 version characters, a dot, and a two-character base36 payload length followed by seven base36 CRC characters. It does not decode payloads or verify CRC32. Token boundaries reject partial matches in longer identifier runs. The rule covers credentials pasted into supported GitHub fields; it does not add GitLab website integration. Exposed tokens should be revoked or rotated in the relevant GitLab user, project, or group settings and replaced in every consumer.
+
 ### 3.2 Stripe secret and restricted keys
 
 **Official references**

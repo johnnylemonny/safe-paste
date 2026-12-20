@@ -15,6 +15,7 @@ This proposal defines the first concrete set of pure TypeScript sensitive-data d
 
 In strict alignment with the MVP scope defined in `docs/design.md`:
 - Focuses exclusively on **GitHub Personal Access Tokens (Classic and Fine-grained PATs)**.
+- Additional provider rules are specified separately; GitLab `glpat-` detection is documented in [provider-rule research](0009-provider-token-rule-research.md).
 - Implements the pure `DetectorRule` interface from the `Core` module (`src/core/types.ts`).
 - Operates 100% locally with zero external network requests (never authenticates or validates tokens with GitHub).
 - Uses linear-time regular expressions with strict word boundaries to avoid catastrophic backtracking (ReDoS) and prevent false positives from longer hashes or commit SHAs.

@@ -472,6 +472,8 @@ Third-party scanners are non-authoritative and are not used here to invent the m
 - How to treat truncated blocks, CRLF, Markdown fences, and keys split across paste transformations.
 - SafePaste’s 102,400 input budget is usually enough for one key, but a large paste of logs plus a key can hit the limit and skip detection.
 
+**Issue #61 implementation:** Production Core supports exactly `PRIVATE KEY`, `ENCRYPTED PRIVATE KEY`, `RSA PRIVATE KEY`, `EC PRIVATE KEY`, `DSA PRIVATE KEY`, and `OPENSSH PRIVATE KEY`. Boundaries require exactly five hyphens and matching labels. Complete multiline blocks with a non-empty structurally plausible body are detected with LF or CRLF line endings, including inside Markdown fences. Legacy labels are explicit textual support, not claims that RFC 7468 standardizes them. Matching is bounded and structural; no cryptographic parsing or functional-key check is performed. Nested, malformed, truncated, collapsed one-line and unsupported labels remain out of scope. Exposed material should prompt replacement of the key pair, removal of the old public key from trusted locations, and certificate revocation where applicable.
+
 **False-positive / false-negative risks**
 
 - FP: documentation that pastes a complete example private key; public keys if labels are too broad.

@@ -18,7 +18,7 @@ The constraints below are the design baseline; implementation choices listed und
 
 Chrome Manifest V3, strict TypeScript, `github.com` only, supporting native textarea-based GitHub issue descriptions and issue comment editors. Other surfaces require a later decision.
 
-Only GitHub Classic PATs and Fine-grained PATs are detection targets. GitHub documents the prefixes `ghp_` and `github_pat_` respectively in its [token format reference](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats). A prefix alone is not a complete token. Future rule work must document full structural matching criteria, boundaries, and limitations using official formats where available; it must never authenticate or verify tokens with GitHub. Exact algorithms remain open. The reviewed reference establishes prefixes, not a complete normative grammar for both token bodies; no unverified length or checksum assumption is finalized here.
+Only supported formats documented in this design and the rule research are detection targets. PEM private-key detection supports exactly `PRIVATE KEY`, `ENCRYPTED PRIVATE KEY`, `RSA PRIVATE KEY`, `EC PRIVATE KEY`, `DSA PRIVATE KEY`, and `OPENSSH PRIVATE KEY` labels. RFC 7468 informs the textual encapsulation rules, but legacy labels are explicit compatibility targets and are not claimed to be standardized by that RFC. BEGIN and END boundaries require exactly five hyphens and identical labels. Detection requires a complete multiline block with a non-empty body made of plausible encoded-text lines; it accepts LF and CRLF, including inside Markdown fences. It does not parse cryptography or establish that a key is functional. Truncated, mismatched, nested, malformed, collapsed single-line, and unsupported labels are excluded.
 
 ### Non-goals
 
@@ -161,6 +161,8 @@ Review third-party packages before adoption. When Issue #2 establishes tooling, 
 
 ### Detection safety and known limitations
 
+PEM matching is structural and bounded, not cryptographic validation. It may flag examples and cannot establish whether a key is usable. Unsupported private-key formats include PPK and labels outside the explicit list. When a private key may have been exposed, replace the compromised key pair, remove the old public key from trusted locations, and revoke associated certificates where applicable.
+
 Bound scan size, findings, rendered entries, and session resources. Handle malformed token-like text, Unicode, multiline content, invalid offsets, and overlaps deterministically. Avoid regex backtracking that permits ReDoS; checking elapsed time after a catastrophic synchronous regex cannot interrupt it. Limit breaches must never look like clean results.
 
 Native paste is intentionally non-blocking: secrets may reach the editor before warnings, and GitHub scripts or other extensions may access them. SafePaste cannot prevent draft persistence or other GitHub behavior. Users may submit before detection, dismiss warnings, or restore secrets through undo. Detection can miss credentials; redaction does not revoke or rotate them. Unsupported workflows and subsequent edits are unprotected. SafePaste does not prevent all disclosure or guarantee safe publication.
@@ -214,7 +216,7 @@ All errors are content-free and leave native GitHub behavior independent.
 | Stage | Coverage |
 | --- | --- |
 | MVP | Classic and Fine-grained GitHub PATs only; validate the complete workflow |
-| P0, after workflow validation | Gradually add OpenAI API keys, AWS Access Key IDs, Bearer tokens, JWTs, PEM private keys, email addresses, Windows/Linux/macOS user directory paths |
+| P0, after workflow validation | Gradually add OpenAI API keys, AWS Access Key IDs, Bearer tokens, JWTs, email addresses, Windows/Linux/macOS user directory paths |
 | P1 candidates | Database connection strings, cookies/session credentials, additional service-specific API keys |
 | Out of scope by default | IP addresses, phone numbers, generic UUIDs/URLs, person names, arbitrary PII |
 

@@ -13,6 +13,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   openai_api_key: 'OpenAI API Key',
   aws_access_key_id: 'AWS Access Key ID',
   cloudflare_api_token: 'Cloudflare API Token',
+  gitlab_access_token: 'GitLab Access Token',
   jwt: 'JSON Web Token',
   database_url: 'Database URL with Credentials',
 };

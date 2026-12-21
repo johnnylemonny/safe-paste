@@ -48,7 +48,9 @@
       "id": "asia-positive-synthetic",
       "kind": "positive",
       "text": "ASIA0123456789ABCDEF",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "aws_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ],
       "proposedGo": [
         { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
       ],
@@ -60,7 +62,9 @@
       "id": "asia-positive-docs-example",
       "kind": "positive",
       "text": "ASIAIOSFODNN7EXAMPLE",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "aws_access_key_id", "value": "ASIAIOSFODNN7EXAMPLE" }
+      ],
       "proposedGo": [
         { "category": "aws_asia_access_key_id", "value": "ASIAIOSFODNN7EXAMPLE" }
       ],
@@ -114,7 +118,9 @@
       "id": "pem-positive-private-key",
       "kind": "positive",
       "text": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "pem_private_key", "value": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----" }
+      ],
       "proposedGo": [
         {
           "category": "pem_private_key",
@@ -132,7 +138,11 @@
       "id": "pem-positive-encrypted-and-legacy-labels",
       "kind": "positive",
       "text": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nc3ludGhldGljLWVuY3J5cHRlZC1ibG9jaw==\n-----END ENCRYPTED PRIVATE KEY-----\n\n-----BEGIN RSA PRIVATE KEY-----\nc3ludGhldGljLXJzYS1ibG9jaw==\n-----END RSA PRIVATE KEY-----\n\n-----BEGIN OPENSSH PRIVATE KEY-----\nc3ludGhldGljLW9wZW5zc2gtYmxvY2s=\n-----END OPENSSH PRIVATE KEY-----",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "pem_private_key", "value": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nc3ludGhldGljLWVuY3J5cHRlZC1ibG9jaw==\n-----END ENCRYPTED PRIVATE KEY-----" },
+        { "category": "pem_private_key", "value": "-----BEGIN RSA PRIVATE KEY-----\nc3ludGhldGljLXJzYS1ibG9jaw==\n-----END RSA PRIVATE KEY-----" },
+        { "category": "pem_private_key", "value": "-----BEGIN OPENSSH PRIVATE KEY-----\nc3ludGhldGljLW9wZW5zc2gtYmxvY2s=\n-----END OPENSSH PRIVATE KEY-----" }
+      ],
       "proposedGo": [
         {
           "category": "pem_private_key",
@@ -300,7 +310,9 @@
       "id": "pem-boundary-crlf",
       "kind": "boundary",
       "text": "-----BEGIN PRIVATE KEY-----\r\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\r\n-----END PRIVATE KEY-----",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "pem_private_key", "value": "-----BEGIN PRIVATE KEY-----\r\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\r\n-----END PRIVATE KEY-----" }
+      ],
       "proposedGo": [
         {
           "category": "pem_private_key",
@@ -356,6 +368,7 @@
       "kind": "overlap",
       "text": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----\nghp_syntheticClassicDummyToken1234567890",
       "currentCore": [
+        { "category": "pem_private_key", "value": "-----BEGIN PRIVATE KEY-----\nc3ludGhldGljLW5vdC1hLXJlYWwtcHJpdmF0ZS1rZXk=\n-----END PRIVATE KEY-----" },
         { "category": "github_pat_classic", "value": "ghp_syntheticClassicDummyToken1234567890" }
       ],
       "proposedGo": [
@@ -447,7 +460,9 @@
       "id": "aws-pairing-lines-id-only",
       "kind": "multiple",
       "text": "export AWS_ACCESS_KEY_ID=ASIA0123456789ABCDEF\nexport AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nexport AWS_SESSION_TOKEN=SYNTHETICSESSIONTOKENPLACEHOLDER",
-      "currentCore": [],
+      "currentCore": [
+        { "category": "aws_access_key_id", "value": "ASIA0123456789ABCDEF" }
+      ],
       "proposedGo": [
         { "category": "aws_asia_access_key_id", "value": "ASIA0123456789ABCDEF" }
       ],

@@ -18,12 +18,12 @@ It checks expected categories, matched text, and UTF-16 ranges, prints a pass/fa
 
 ## Transition after a GO candidate is implemented
 
-Issue #55 recorded Current Core as unmatched for the researched candidates. After a production rule ships:
+Issue #55 recorded Current Core as unmatched for the researched candidates. Implemented matchers remain in the isolated proposed-GO pass as historical references and move out of the combined experimental set.
 
 - Keep the original research write-up as the historical baseline.
 - Update `currentCore` expectations to the new production Core result. Do not drop cases or weaken negative assertions.
 - Keep evaluating the historical research matcher in the isolated proposed-GO pass.
 - Move the implemented matcher from `remainingExperimentalGoRules` into `implementedResearchGoRules`. Combined evaluation must not register both the experimental matcher and the production rule.
-- Leave remaining unimplemented candidates (PEM and later GO items) in `remainingExperimentalGoRules`.
+- PEM private-key detection is now implemented in Core (`pem_private_key`); its historical research matcher remains in `implementedResearchGoRules` and is not duplicated in the combined run.
 
 Cloudflare `cfk_` / `cfut_` / `cfat_` is the first implemented candidate. Its production category is `cloudflare_api_token`. The historical research matcher still reports `cloudflare_scannable`.

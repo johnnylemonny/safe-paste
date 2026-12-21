@@ -28,6 +28,7 @@ describe('UI Preview: getCategoryLabel', () => {
     expect(getCategoryLabel('gitlab_access_token')).toBe('GitLab Access Token');
     expect(getCategoryLabel('jwt')).toBe('JSON Web Token');
     expect(getCategoryLabel('database_url')).toBe('Database URL with Credentials');
+    expect(getCategoryLabel('pem_private_key')).toBe('PEM Private Key');
   });
 
   it('formats unknown snake_case categories to Title Case', () => {

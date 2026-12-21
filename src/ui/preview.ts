@@ -16,6 +16,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   gitlab_access_token: 'GitLab Access Token',
   jwt: 'JSON Web Token',
   database_url: 'Database URL with Credentials',
+  pem_private_key: 'PEM Private Key',
 };
 
 /**

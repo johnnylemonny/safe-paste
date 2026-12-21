@@ -40,6 +40,10 @@ export const pemPrivateKeyRule: DetectorRule = {
           }
           const nestedBoundary = findNestedBoundary(text, lineEnd < text.length ? lineEnd + 1 : lineEnd);
           if (nestedBoundary !== null) {
+            if (nestedBoundary === lineStart) {
+              lineStart = lineEnd < text.length ? lineEnd + 1 : text.length;
+              continue;
+            }
             lineStart = nestedBoundary;
             continue;
           }
@@ -86,6 +90,7 @@ function findBlockEnd(text: string, from: number, label: string): number | null 
   return null;
 }
 
+/** Return the start of the next boundary line so the outer scanner can inspect it. */
 function findNestedBoundary(text: string, from: number): number | null {
   let cursor = from;
   const limit = Math.min(text.length, from + MAX_BLOCK_SCAN_CODE_UNITS);
@@ -94,7 +99,12 @@ function findNestedBoundary(text: string, from: number): number | null {
     if (end < 0 || end > limit) end = limit;
     const stop = end > cursor && text.charCodeAt(end - 1) === 13 ? end - 1 : end;
     const line = text.slice(cursor, stop);
-    if (line.startsWith(BEGIN_PREFIX) || line.startsWith(END_PREFIX)) return end < text.length ? end + 1 : end;
+    if (line.startsWith(BEGIN_PREFIX)) {
+      // An immediate BEGIN is nested inside the rejected candidate; skip that
+      // boundary. A later BEGIN starts an independent candidate and is retained.
+      return cursor === from ? (end < text.length ? end + 1 : end) : cursor;
+    }
+    if (line.startsWith(END_PREFIX)) return end < text.length ? end + 1 : end;
     if (end === text.length) return null;
     cursor = end + 1;
   }

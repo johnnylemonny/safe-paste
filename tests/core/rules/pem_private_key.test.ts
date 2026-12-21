@@ -61,6 +61,35 @@ describe('PEM private-key detector', () => {
     expect(ranges).toEqual([{ start: text.lastIndexOf(valid), end: text.length }]);
   });
 
+  it.each(['\n', '\r\n'])('recovers valid blocks after truncated, malformed, or mismatched candidates (%s)', (eol) => {
+    const valid = block('PRIVATE KEY', eol);
+    const malformedCandidates = [
+      `-----BEGIN PRIVATE KEY-----${eol}${body}`, // truncated at EOF before following block
+      `-----BEGIN PRIVATE KEY-----${eol}bad body!${eol}-----END PRIVATE KEY-----`,
+      `-----BEGIN PRIVATE KEY-----${eol}${body}${eol}-----END RSA PRIVATE KEY-----`,
+    ];
+    for (const malformed of malformedCandidates) {
+      const text = `${malformed}${eol}${valid}`;
+      const expectedStart = text.lastIndexOf(valid);
+      const findings = Array.from(pemPrivateKeyRule.detect(text));
+      expect(findings).toEqual([{ start: expectedStart, end: expectedStart + valid.length }]);
+      const detected = detect(text);
+      expect(detected.findings[0]?.range).toEqual({ start: expectedStart, end: expectedStart + valid.length });
+      const result = redact(text, detected.findings.map(({ range, replacementText }) => ({ range, replacementText })));
+      expect(result.success && result.text).toBe(`${malformed}${eol}[REDACTED_PRIVATE_KEY]`);
+    }
+  });
+
+  it.each(['\n', '\r\n'])('recovers after repeated malformed BEGIN boundaries (%s)', (eol) => {
+    const valid = block('EC PRIVATE KEY', eol);
+    const malformed = `-----BEGIN PRIVATE KEY-----${eol}bad${eol}-----BEGIN RSA PRIVATE KEY-----${eol}also bad${eol}-----END DSA PRIVATE KEY-----${eol}`;
+    const text = `${malformed}${valid}`;
+    const expectedStart = text.length - valid.length;
+    expect(Array.from(pemPrivateKeyRule.detect(text))).toEqual([
+      { start: expectedStart, end: text.length },
+    ]);
+  });
+
   it('respects input and finding budgets without partial results', () => {
     expect(detect(block('PRIVATE KEY'), { maxInputLength: block('PRIVATE KEY').length - 1 }).status).toBe('limit_exceeded');
     expect(DEFAULT_MAX_INPUT_LENGTH).toBe(102_400);

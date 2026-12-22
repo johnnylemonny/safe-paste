@@ -3,6 +3,10 @@
   "name": "SafePaste",
   "version": "0.2.0",
   "description": "Warns about potential credentials pasted into GitHub issues, pull requests, discussions, and release notes.",
+  "action": {
+    "default_title": "SafePaste",
+    "default_popup": "popup.html"
+  },
   "content_scripts": [
     {
       "matches": [

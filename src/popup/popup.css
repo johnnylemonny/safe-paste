@@ -1,0 +1,137 @@
+:root {
+  color-scheme: light dark;
+  --sp-bg: #ffffff;
+  --sp-fg: #1f2328;
+  --sp-muted: #59636e;
+  --sp-border: #d1d9e0;
+  --sp-panel: #f6f8fa;
+  --sp-accent: #1a7f37;
+  --sp-accent-bg: #dafbe1;
+  --sp-link: #0969da;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sp-bg: #0d1117;
+    --sp-fg: #f0f6fc;
+    --sp-muted: #9198a1;
+    --sp-border: #3d444d;
+    --sp-panel: #151b23;
+    --sp-accent: #3fb950;
+    --sp-accent-bg: rgba(46, 160, 67, 0.15);
+    --sp-link: #4493f8;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 336px;
+  margin: 0;
+  color: var(--sp-fg);
+  background: var(--sp-bg);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+    Helvetica, Arial, sans-serif;
+}
+
+.popup {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: #7caa4a;
+  background: #171917;
+  border: 1px solid var(--sp-border);
+}
+
+.brand {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--sp-muted);
+  font-size: 12px;
+}
+
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sp-accent);
+  box-shadow: 0 0 0 2px var(--sp-accent-bg);
+}
+
+.detail {
+  margin: 0;
+  color: var(--sp-muted);
+  font-size: 12px;
+}
+
+.panel {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sp-border);
+  border-radius: 6px;
+  background: var(--sp-panel);
+}
+
+.section-label {
+  margin: 0 0 4px;
+  color: var(--sp-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.privacy {
+  margin: 0;
+  color: var(--sp-fg);
+  font-size: 12px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.links a {
+  color: var(--sp-link);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.links a:hover {
+  text-decoration: underline;
+}
+
+.links a:focus-visible {
+  outline: 2px solid var(--sp-link);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

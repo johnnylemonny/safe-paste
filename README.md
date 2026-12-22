@@ -70,7 +70,8 @@ npm run check
 3. Select the local `dist/` directory, or the extracted directory containing `manifest.json` from the release ZIP. Confirm SafePaste loads without errors.
 4. Open an editor listed in the [support table](#supported-scope--limitations) and paste a **synthetic** test token (e.g., `ghp_` followed by 36 alphanumeric characters).
 5. Use **Redact** to replace the token in place or **Dismiss** (or `Escape`) to close the banner.
-6. After rebuilding locally, click **Reload** on SafePaste's extension card and refresh the GitHub tab.
+6. Click the SafePaste toolbar icon to see the local protection status, privacy guarantees, and links to the repository and docs.
+7. After rebuilding locally, click **Reload** on SafePaste's extension card and refresh the GitHub tab.
 
 Only `https://github.com/*` is matched. The manifest requests no additional API permissions and has no background worker. A site-access notice for GitHub is expected. See Chrome's [unpacked extension instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked).
 

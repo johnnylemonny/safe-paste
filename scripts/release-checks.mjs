@@ -11,7 +11,7 @@ function fixture(t, version = '0.0.0') {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'public'));
   mkdirSync(join(dir, 'scripts'));
-  for (const f of ['version.mjs', 'verify-dist.mjs', 'package-release.sh', 'check-release-available.sh', 'check-release-absent.sh', 'check-tag-commit.sh']) cpSync(resolve('scripts', f), join(dir, 'scripts', f));
+  for (const f of ['version.mjs', 'verify-dist.mjs', 'package-release.sh', 'check-release-available.sh', 'check-release-absent.sh', 'check-tag-commit.sh', 'recover-release-asset.sh']) cpSync(resolve('scripts', f), join(dir, 'scripts', f));
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'safe-paste', version }));
   writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({ name: 'safe-paste', version, lockfileVersion: 3, packages: { '': { name: 'safe-paste', version } } }));
   writeFileSync(join(dir, 'public/manifest.json'), JSON.stringify({ manifest_version: 3, version, content_scripts: [{ js: ['content-script.js'] }] }));
@@ -85,4 +85,87 @@ test('remote tag must still point to the checked-out commit', (t) => {
   assert.equal(check('object\trefs/tags/v0.1.0\nabc\trefs/tags/v0.1.0^{}\n'), 0);
   assert.notEqual(check('other\trefs/tags/v0.1.0\n'), 0);
   assert.notEqual(check(''), 0);
+});
+
+test('recover-release-asset.sh enforces fail-safe guards, dry-run default, and no-clobber upload', (t) => {
+  const dir = fixture(t, '0.1.0');
+  const bin = join(dir, 'bin'); mkdirSync(bin);
+  const logFile = join(dir, 'gh-calls.log');
+  writeFileSync(join(bin, 'git'), `#!/bin/sh
+case "$1" in
+  status) printf "%s" "$GIT_STATUS" ;;
+  rev-parse) echo abc ;;
+  ls-remote) printf "%b" "$TAG_REFS" ;;
+  *) exit 1 ;;
+esac
+`);
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh
+printf "%s\\n" "$*" >> "$GH_LOG"
+if [ "$1" = "release" ] && [ "$2" = "view" ]; then
+  [ "$GH_VIEW_FAIL" != 1 ] || exit 1
+  printf "%s" "$GH_VIEW_JSON"
+  exit 0
+fi
+if [ "$1" = "release" ] && [ "$2" = "upload" ]; then
+  [ "$GH_UPLOAD_FAIL" != 1 ] || exit 1
+  exit 0
+fi
+exit 1
+`);
+  chmodSync(join(bin, 'git'), 0o755);
+  chmodSync(join(bin, 'gh'), 0o755);
+
+  const baseEnv = {
+    PATH: `${bin}:${process.env.PATH}`,
+    GITHUB_REPOSITORY: 'owner/repo',
+    GIT_STATUS: '',
+    TAG_REFS: 'abc\trefs/tags/v0.1.0\n',
+    GH_LOG: logFile,
+    GH_VIEW_JSON: JSON.stringify({ tagName: 'v0.1.0', isDraft: false, assets: [] }),
+  };
+
+  const recover = (args, extra = {}) =>
+    run(dir, 'bash', ['scripts/recover-release-asset.sh', ...args], { ...baseEnv, ...extra });
+
+  // Refuses missing GITHUB_REPOSITORY, invalid args, version mismatch, dirty tree, and wrong tag SHA.
+  assert.notEqual(recover(['v0.1.0'], { GITHUB_REPOSITORY: '' }).status, 0);
+  assert.notEqual(recover(['v0.1.0', '--clobber']).status, 0);
+  assert.notEqual(recover(['v0.2.0']).status, 0);
+  assert.notEqual(recover(['v0.1.0'], { GIT_STATUS: ' M README.md\n' }).status, 0);
+  assert.notEqual(recover(['v0.1.0'], { TAG_REFS: 'other\trefs/tags/v0.1.0\n' }).status, 0);
+
+  // Refuses when the release does not exist / API fails, or when the asset name already exists.
+  assert.notEqual(recover(['v0.1.0'], { GH_VIEW_FAIL: '1' }).status, 0);
+  assert.notEqual(
+    recover(['v0.1.0'], {
+      GH_VIEW_JSON: JSON.stringify({ tagName: 'v0.1.0', isDraft: false, assets: [{ name: 'safe-paste-v0.1.0.zip' }] }),
+    }).status,
+    0,
+  );
+
+  // Refuses missing/unverified dist/.
+  assert.notEqual(recover(['v0.1.0']).status, 0);
+
+  // Prepare valid built extension.
+  mkdirSync(join(dir, 'dist'));
+  cpSync(join(dir, 'public/manifest.json'), join(dir, 'dist/manifest.json'));
+  writeFileSync(join(dir, 'dist/content-script.js'), 'console.log(1);');
+
+  // Dry-run packages and prints SHA-256 without calling gh release upload.
+  const dryRun = recover(['v0.1.0']);
+  assert.equal(dryRun.status, 0, dryRun.stderr);
+  assert.match(dryRun.stdout, /sha256:[0-9a-f]{64}/);
+  assert.match(dryRun.stdout, /Dry run complete/);
+  const dryCalls = readFileSync(logFile, 'utf8');
+  assert.doesNotMatch(dryCalls, /release upload/);
+
+  // Remove archive created by dry-run so --upload exercises packaging + upload end-to-end.
+  rmSync(join(dir, 'safe-paste-v0.1.0.zip'));
+  writeFileSync(logFile, '');
+
+  const upload = recover(['v0.1.0', '--upload']);
+  assert.equal(upload.status, 0, upload.stderr);
+  const uploadCalls = readFileSync(logFile, 'utf8');
+  assert.match(uploadCalls, /release upload v0\.1\.0 safe-paste-v0\.1\.0\.zip -R owner\/repo/);
+  assert.doesNotMatch(uploadCalls, /--clobber/);
 });

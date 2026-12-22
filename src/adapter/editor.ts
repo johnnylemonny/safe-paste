@@ -29,6 +29,13 @@ const ORGANIZATION_DISCUSSION_TITLE =
 const ORGANIZATION_DISCUSSION_COMMENT =
   `form#new_comment_form.js-new-comment-form .js-previewable-comment-form ${DISCUSSION_COMMENT_FIELD}#new_comment_field[name="comment[body]"]`;
 const RELEASE_EDITOR_PATH = /^\/[^/]+\/[^/]+\/releases\/(?:new|edit\/[^/?#]+)\/?$/;
+// Match a single base...head compare route (supporting slash branch names and fork colons).
+const COMPARE_PULL_REQUEST_PATH =
+  /^\/[^/]+\/[^/]+\/compare\/(?!\/)(?:(?!\.\.\.)[^?#\s])+\.\.\.(?:(?!\.\.\.)[^?#\s])+(?<!\/)\/?$/;
+const COMPARE_PR_TITLE_SELECTOR =
+  'form#new_pull_request.new-pr-form input[type="text"][name="pull_request[title]"]';
+const COMPARE_PR_BODY_SELECTOR =
+  'form#new_pull_request.new-pr-form textarea#pull_request_body[name="pull_request[body]"]';
 const PULL_REQUEST_TITLE_SELECTOR = [
   'header[data-component="SplitPageLayout.Header"] form[data-component="Stack"]',
   'div[data-component="StackItem"]',
@@ -48,6 +55,7 @@ export const MODERN_GITHUB_EDITOR_CONTAINER_SELECTORS = [
 
 type GitHubPage =
   | 'issue-or-pull-request'
+  | 'compare-pull-request'
   | 'new-discussion'
   | 'discussion-thread'
   | 'organization-discussion-thread'
@@ -61,6 +69,7 @@ export function getSupportedGitHubPage(
     return ORGANIZATION_DISCUSSION_THREAD_PATH.test(pathname) ? 'organization-discussion-thread' : null;
   }
   if (ISSUE_OR_PULL_REQUEST_PATH.test(pathname)) return 'issue-or-pull-request';
+  if (COMPARE_PULL_REQUEST_PATH.test(pathname)) return 'compare-pull-request';
   if (NEW_DISCUSSION_PATH.test(pathname)) return 'new-discussion';
   if (DISCUSSION_THREAD_PATH.test(pathname)) return 'discussion-thread';
   if (RELEASE_EDITOR_PATH.test(pathname)) return 'release-editor';
@@ -139,6 +148,10 @@ function isIssueOrPullRequestEditor(el: Partial<HTMLInputElement>, pathname: str
   return false;
 }
 
+function isComparePullRequestEditor(el: Partial<HTMLElement>): boolean {
+  return el.matches?.(`${COMPARE_PR_TITLE_SELECTOR}, ${COMPARE_PR_BODY_SELECTOR}`) === true;
+}
+
 /** Checks the pasted-into field against the allowlist for its GitHub page. */
 export function isSupportedGitHubEditor(
   target: unknown,
@@ -150,6 +163,8 @@ export function isSupportedGitHubEditor(
   switch (getSupportedGitHubPage(pathname)) {
     case 'issue-or-pull-request':
       return isIssueOrPullRequestEditor(el, pathname);
+    case 'compare-pull-request':
+      return isComparePullRequestEditor(el);
     case 'new-discussion':
       return el.matches?.(
         'form :is(input[type="text"]#js-discussion-title, textarea#js-discussion-body)'

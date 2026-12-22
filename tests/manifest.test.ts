@@ -24,4 +24,11 @@ describe('extension manifest', () => {
       expect(manifest).not.toHaveProperty(field);
     }
   });
+
+  it('opens the bundled toolbar popup', () => {
+    expect(manifest.action).toEqual({
+      default_title: 'SafePaste',
+      default_popup: 'popup.html',
+    });
+  });
 });

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite build --watch",
-    "build": "vite build",
+    "build": "vite build && vite build --mode popup",
     "typecheck": "tsc --noEmit && tsc --project src/core/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",

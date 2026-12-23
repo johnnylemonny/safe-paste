@@ -1,0 +1,89 @@
+<!-- Reconstructed from authenticated GitHub /compare/:base...:head?expand=1 markup. -->
+<main>
+  <div class="range-cross-repo-pair">
+    <details id="base-ref-selector" class="details-reset details-overlay select-menu commitish-suggester hx_rsm">
+      <input type="text" aria-label="Find a branch" name="filter_base">
+    </details>
+    <details id="head-ref-selector" class="details-reset details-overlay select-menu commitish-suggester hx_rsm">
+      <input type="text" aria-label="Find a branch" name="filter_head">
+    </details>
+  </div>
+
+  <form id="new_pull_request" class="new-pr-form Details-content--hidden" action="/necoz-oss/safe-paste/pull/create" method="post">
+    <div class="js-slash-command-surface">
+      <div class="discussion-topic-header p-0 tmp-mb-3">
+        <react-partial class="loaded">
+          <div>
+            <text-expander class="position-relative">
+              <div data-component="FormControl">
+                <span data-component="TextInput">
+                  <input
+                    id="_R_1_"
+                    type="text"
+                    name="pull_request[title]"
+                    aria-labelledby="pull_request_title_header"
+                    aria-required="true"
+                    placeholder="Title"
+                    data-component="input"
+                    class="prc-components-Input-IwWrt"
+                  >
+                </span>
+              </div>
+            </text-expander>
+          </div>
+        </react-partial>
+      </div>
+
+      <tab-container class="js-previewable-comment-form write-selected Box CommentBox">
+        <div class="tabnav CommentBox-header width-full">
+          <div class="tabnav-tabs" aria-label="Add a comment">
+            <button type="button" class="btn-link tabnav-tab write-tab js-write-tab" role="tab" aria-selected="true">Write</button>
+            <button type="button" class="btn-link tabnav-tab preview-tab js-preview-tab" role="tab" aria-selected="false">Preview</button>
+          </div>
+        </div>
+        <file-attachment class="js-upload-markdown-image is-default">
+          <div class="js-write-bucket position-relative">
+            <text-expander>
+              <slash-command-expander>
+                <div class="CommentBox-container">
+                  <textarea
+                    id="pull_request_body"
+                    name="pull_request[body]"
+                    class="js-comment-field js-paste-markdown FormControl-textarea CommentBox-input"
+                  ></textarea>
+                </div>
+              </slash-command-expander>
+            </text-expander>
+          </div>
+        </file-attachment>
+      </tab-container>
+
+      <input type="text" id="unrelated-form-input" name="pull_request[other]">
+      <textarea id="unrelated-form-textarea" name="other" class="js-comment-field"></textarea>
+    </div>
+
+    <aside>
+      <details id="reviewers-select-menu" class="details-reset details-overlay select-menu hx_rsm">
+        <input type="text" aria-label="Type or choose a user">
+      </details>
+      <details id="assignees-select-menu" class="details-reset details-overlay select-menu hx_rsm">
+        <input type="text" aria-label="Type or choose a user">
+      </details>
+      <details id="labels-select-menu" class="details-reset details-overlay select-menu hx_rsm">
+        <input type="text" aria-label="Filter labels">
+      </details>
+      <details id="projects-select-menu" class="details-reset details-overlay select-menu hx_rsm">
+        <input type="text" aria-label="Filter projects">
+      </details>
+      <details id="milestone-select-menu" class="details-reset details-overlay select-menu hx_rsm">
+        <input type="text" aria-label="Filter milestones">
+      </details>
+    </aside>
+  </form>
+
+  <form action="/diff-view">
+    <input type="text" name="diff_filter">
+    <textarea id="outside-body" name="pull_request[body]" class="js-comment-field"></textarea>
+    <input type="text" id="outside-title" name="pull_request[title]">
+  </form>
+</main>

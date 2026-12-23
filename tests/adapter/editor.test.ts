@@ -24,7 +24,7 @@ function pullRequestTitleForm(inputs: string): string {
 
 describe('Adapter: Editor Recognition & Event Helpers', () => {
   const supportedPaths = ['/org/repo/issues/new', '/org/repo/issues/42', '/org/repo/pull/42', '/org/repo/pull/42/files'];
-  const unsupportedPaths = ['', '/', 'blank', 'about:blank', '/settings/profile', '/org/repo/settings', '/org/repo', '/org/repo/compare', '/org/repo/compare/main...feature', '/org/repo/commit/abc123', '/org/repo/commits/main', '/org/repo/issues-archive', '/issues/123'];
+  const unsupportedPaths = ['', '/', 'blank', 'about:blank', '/settings/profile', '/org/repo/settings', '/org/repo', '/org/repo/compare', '/org/repo/commit/abc123', '/org/repo/commits/main', '/org/repo/issues-archive', '/issues/123'];
   const otherEditorPaths = ['/org/repo/discussions/new', '/org/repo/discussions/42', '/org/repo/releases/new', '/org/repo/releases/edit/v1.0'];
 
   describe('getSupportedGitHubPage', () => {

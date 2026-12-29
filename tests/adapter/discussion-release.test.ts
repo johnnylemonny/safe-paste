@@ -7,7 +7,9 @@ import { getSupportedGitHubPage, isSupportedGitHubEditor } from '../../src/adapt
 const fixtures = {
   newDiscussion: 'discussion-new.html',
   discussionThread: 'discussion-thread.html',
+  organizationNew: 'organization-discussion-new.html',
   organizationDiscussion: 'organization-discussion-thread.html',
+  organizationReply: 'organization-discussion-reply.html',
   organizationBody: 'organization-discussion-body-edit.html',
   releaseEditor: 'release-editor.html',
 };
@@ -19,6 +21,7 @@ function loadFixture(fixture: keyof typeof fixtures): Document {
 
 const newDiscussionPath = '/org/repo/discussions/new';
 const discussionPath = '/org/repo/discussions/42';
+const organizationNewPath = '/orgs/necoz-oss/discussions/new';
 const organizationDiscussionPath = '/orgs/necoz-oss/discussions/6';
 const organizationBodyPath = '/orgs/necoz-oss/discussions/7';
 const newReleasePath = '/org/repo/releases/new';
@@ -28,6 +31,8 @@ describe('Discussion and Release editor allowlist', () => {
   it.each([
     [newDiscussionPath, 'new-discussion'],
     [discussionPath, 'discussion-thread'],
+    [organizationNewPath, 'organization-new-discussion'],
+    ['/orgs/Octo-Works/discussions/new', 'organization-new-discussion'],
     [organizationDiscussionPath, 'organization-discussion-thread'],
     [organizationBodyPath, 'organization-discussion-thread'],
     ['/orgs/Octo-Works/discussions/9382', 'organization-discussion-thread'],
@@ -113,7 +118,10 @@ describe('Discussion and Release editor allowlist', () => {
 
 describe('Organization Discussion editors', () => {
   it.each([
+    { fixture: 'organizationNew', pathname: organizationNewPath, selectors: ['#js-discussion-title', '#js-discussion-body'] },
+    { fixture: 'organizationNew', pathname: '/orgs/Octo-Works/discussions/new', selectors: ['#js-discussion-title', '#js-discussion-body'] },
     { fixture: 'organizationDiscussion', pathname: organizationDiscussionPath, selectors: ['#discussion_title', '#new_comment_field'] },
+    { fixture: 'organizationReply', pathname: organizationDiscussionPath, selectors: ['#discussion-20343577-comment', '#new_comment_field'] },
     { fixture: 'organizationBody', pathname: organizationBodyPath, selectors: ['[id="discussion-11428304-body"]'] },
     { fixture: 'organizationDiscussion', pathname: '/orgs/Octo-Works/discussions/9382', selectors: ['#discussion_title', '#new_comment_field'] },
   ] as const)('recognizes only the observed writing fields on $pathname', ({ fixture, pathname, selectors }) => {
@@ -125,7 +133,9 @@ describe('Organization Discussion editors', () => {
 
   it.each([
     '/orgs/necoz-oss/discussions',
-    '/orgs/necoz-oss/discussions/new',
+    '/orgs/necoz-oss/discussions/new/choose',
+    '/orgs/necoz-oss/discussions/new/extra',
+    '/orgs/necoz-oss/discussions/categories/announcements',
     '/orgs/necoz-oss/discussions/categories/help',
     '/orgs/necoz-oss/discussions/6/edit',
     '/orgs/necoz-oss/discussions/6x',
@@ -135,12 +145,40 @@ describe('Organization Discussion editors', () => {
     '/orgs/necoz-oss/releases/new',
   ])('ignores organization editor markup on %s', (pathname) => {
     expect(getSupportedGitHubPage(pathname)).toBeNull();
-    for (const fixture of ['organizationDiscussion', 'organizationBody', 'newDiscussion'] as const) {
+    for (const fixture of ['organizationNew', 'organizationDiscussion', 'organizationReply', 'organizationBody', 'newDiscussion'] as const) {
       const doc = loadFixture(fixture);
       for (const field of doc.querySelectorAll('input, textarea')) {
         expect(isSupportedGitHubEditor(field, pathname)).toBe(false);
       }
     }
+  });
+
+  it('requires form#new_discussion and previewable body wrapper for new org discussions', () => {
+    const doc = loadFixture('organizationNew');
+    const title = doc.querySelector<HTMLInputElement>('form#new_discussion #js-discussion-title')!;
+    const body = doc.querySelector<HTMLTextAreaElement>('form#new_discussion #js-discussion-body')!;
+    body.closest('.js-previewable-comment-form')!.classList.remove('js-previewable-comment-form');
+    expect(isSupportedGitHubEditor(body, organizationNewPath)).toBe(false);
+    expect(isSupportedGitHubEditor(title, organizationNewPath)).toBe(true);
+
+    const form = doc.getElementById('new_discussion')!;
+    form.id = 'other_form';
+    expect(isSupportedGitHubEditor(title, organizationNewPath)).toBe(false);
+  });
+
+  it('tolerates alternate comment IDs and wrappers on org discussion replies', () => {
+    const doc = loadFixture('organizationReply');
+    const reply = doc.querySelector<HTMLTextAreaElement>('#discussion-20343577-comment')!;
+    const container = reply.closest('.js-discussions-previewable-comment-form-container')!;
+    container.setAttribute('data-parent-comment-id', '987654321');
+    reply.id = 'discussion-987654321-comment';
+    const wrapper = doc.createElement('div');
+    reply.parentElement!.append(wrapper);
+    wrapper.append(reply);
+
+    expect(isSupportedGitHubEditor(reply, organizationDiscussionPath)).toBe(true);
+    container.setAttribute('data-parent-comment-id', '   ');
+    expect(isSupportedGitHubEditor(reply, organizationDiscussionPath)).toBe(false);
   });
 
   it('requires the title ID, name, and update form', () => {
@@ -190,8 +228,11 @@ describe('Paste and redaction on the new editor surfaces', () => {
     { fixture: 'newDiscussion', pathname: newDiscussionPath, selector: '#js-discussion-title', separator: '' },
     { fixture: 'newDiscussion', pathname: newDiscussionPath, selector: '#js-discussion-body', separator: '\n' },
     { fixture: 'discussionThread', pathname: discussionPath, selector: '[data-editor="comment"]', separator: '\n' },
+    { fixture: 'organizationNew', pathname: organizationNewPath, selector: 'form#new_discussion #js-discussion-title', separator: '' },
+    { fixture: 'organizationNew', pathname: organizationNewPath, selector: 'form#new_discussion #js-discussion-body', separator: '\n' },
     { fixture: 'organizationDiscussion', pathname: organizationDiscussionPath, selector: '#discussion_title', separator: '' },
     { fixture: 'organizationDiscussion', pathname: organizationDiscussionPath, selector: '#new_comment_field', separator: '\n' },
+    { fixture: 'organizationReply', pathname: organizationDiscussionPath, selector: '#discussion-20343577-comment', separator: '\n' },
     { fixture: 'organizationBody', pathname: organizationBodyPath, selector: 'form textarea[name="discussion[body]"]', separator: '\n' },
     { fixture: 'releaseEditor', pathname: editReleasePath, selector: '#release_body', separator: '\n' },
   ] as const)('verifies native insertion and authorizes one redaction for $selector', ({

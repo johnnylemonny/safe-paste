@@ -1,0 +1,57 @@
+<!-- Reconstructed from signed-in Organization Discussion creation at /orgs/necoz-oss/discussions/new?category=ideas-experiments. -->
+<main>
+  <form id="new_discussion" action="/necoz-oss/.github/discussions" method="post" data-turbo="false">
+    <div class="Layout Layout--flowRow-until-md">
+      <div class="Layout-main">
+        <div class="timeline-comment-wrapper timeline-new-comment composer">
+          <div class="discussion-topic-header">
+            <text-expander class="position-relative">
+              <input
+                type="text"
+                id="js-discussion-title"
+                name="discussion[title]"
+                aria-labelledby="discussion_title_header"
+                placeholder="Title"
+                required="required"
+                class="form-control required title FormControl-input"
+              >
+            </text-expander>
+          </div>
+          <div class="js-slash-command-surface">
+            <tab-container class="js-previewable-comment-form write-selected Box CommentBox">
+              <div class="tabnav CommentBox-header width-full">
+                <div class="tabnav-tabs" role="tablist" aria-label="Add a comment">
+                  <button type="button" role="tab" class="btn-link tabnav-tab write-tab js-write-tab" aria-selected="true">Write</button>
+                  <button type="button" role="tab" class="btn-link tabnav-tab preview-tab js-preview-tab" aria-selected="false">Preview</button>
+                </div>
+              </div>
+              <file-attachment class="js-upload-markdown-image is-default">
+                <div class="js-write-bucket position-relative">
+                  <text-expander>
+                    <slash-command-expander>
+                      <div class="CommentBox-container">
+                        <textarea
+                          id="js-discussion-body"
+                          name="discussion[body]"
+                          class="js-comment-field js-paste-markdown FormControl-textarea CommentBox-input"
+                        ></textarea>
+                      </div>
+                    </slash-command-expander>
+                  </text-expander>
+                </div>
+              </file-attachment>
+            </tab-container>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <input type="text" name="poll_option" id="poll-option">
+    <textarea name="custom_question" id="custom-question"></textarea>
+    <textarea name="other" class="js-comment-field" id="other-comment-field"></textarea>
+  </form>
+
+  <textarea id="js-discussion-body" name="discussion[body]" class="js-comment-field"></textarea>
+  <input type="text" id="js-discussion-title" name="discussion[title]">
+  <input type="search" aria-label="Search">
+</main>

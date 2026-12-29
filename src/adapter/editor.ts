@@ -22,12 +22,19 @@ const ISSUE_OR_PULL_REQUEST_PATH = /^\/[^/]+\/[^/]+\/(?:issues|pull)(?:\/|\?|#|$
 const NEW_DISCUSSION_PATH = /^\/[^/]+\/[^/]+\/discussions\/new\/?$/;
 const DISCUSSION_THREAD_PATH = /^\/[^/]+\/[^/]+\/discussions\/[0-9]+\/?$/;
 const ORGANIZATION_DISCUSSION_THREAD_PATH = /^\/orgs\/[^/]+\/discussions\/[0-9]+\/?$/;
+const ORGANIZATION_NEW_DISCUSSION_PATH = /^\/orgs\/[^/]+\/discussions\/new\/?$/;
 const DISCUSSION_COMMENT_FIELD = 'textarea.js-comment-field';
 const DISCUSSION_EDIT_CONTAINER = '.js-edit-comment-form-container[data-textarea-id]';
+const ORGANIZATION_NEW_DISCUSSION_TITLE =
+  'form#new_discussion input[type="text"]#js-discussion-title[name="discussion[title]"]';
+const ORGANIZATION_NEW_DISCUSSION_BODY =
+  `form#new_discussion .js-previewable-comment-form textarea#js-discussion-body.js-comment-field[name="discussion[body]"]`;
 const ORGANIZATION_DISCUSSION_TITLE =
   'form.js-issue-update.js-new-comment-form input[type="text"]#discussion_title[name="discussion[title]"]';
 const ORGANIZATION_DISCUSSION_COMMENT =
   `form#new_comment_form.js-new-comment-form .js-previewable-comment-form ${DISCUSSION_COMMENT_FIELD}#new_comment_field[name="comment[body]"]`;
+const ORGANIZATION_DISCUSSION_REPLY =
+  `.js-discussions-previewable-comment-form-container[data-parent-comment-id] form.js-new-comment-form.js-discussion-comment-form .js-previewable-comment-form ${DISCUSSION_COMMENT_FIELD}[name="comment[body]"]`;
 const RELEASE_EDITOR_PATH = /^\/[^/]+\/[^/]+\/releases\/(?:new|edit\/[^/?#]+)\/?$/;
 // Match a single base...head compare route (supporting slash branch names and fork colons).
 const COMPARE_PULL_REQUEST_PATH =
@@ -58,6 +65,7 @@ type GitHubPage =
   | 'compare-pull-request'
   | 'new-discussion'
   | 'discussion-thread'
+  | 'organization-new-discussion'
   | 'organization-discussion-thread'
   | 'release-editor';
 
@@ -66,6 +74,7 @@ export function getSupportedGitHubPage(
 ): GitHubPage | null {
   // Classify organization paths before matching the repository route shapes.
   if (/^\/orgs\//i.test(pathname)) {
+    if (ORGANIZATION_NEW_DISCUSSION_PATH.test(pathname)) return 'organization-new-discussion';
     return ORGANIZATION_DISCUSSION_THREAD_PATH.test(pathname) ? 'organization-discussion-thread' : null;
   }
   if (ISSUE_OR_PULL_REQUEST_PATH.test(pathname)) return 'issue-or-pull-request';
@@ -88,8 +97,17 @@ function isDiscussionThreadEditor(el: Partial<HTMLElement>): boolean {
     matchesDiscussionEditId(el);
 }
 
+function isOrganizationNewDiscussionEditor(el: Partial<HTMLElement>): boolean {
+  return el.matches?.(`${ORGANIZATION_NEW_DISCUSSION_TITLE}, ${ORGANIZATION_NEW_DISCUSSION_BODY}`) === true;
+}
+
 function isOrganizationDiscussionEditor(el: Partial<HTMLElement>): boolean {
   if (el.matches?.(`${ORGANIZATION_DISCUSSION_TITLE}, ${ORGANIZATION_DISCUSSION_COMMENT}`)) return true;
+
+  if (el.matches?.(ORGANIZATION_DISCUSSION_REPLY)) {
+    const container = el.closest?.('.js-discussions-previewable-comment-form-container[data-parent-comment-id]');
+    if (container?.getAttribute('data-parent-comment-id')?.trim()) return true;
+  }
 
   return el.matches?.(`${DISCUSSION_COMMENT_FIELD}[name="discussion[body]"]`) === true &&
     matchesDiscussionEditId(el, `form.js-comment-update ${DISCUSSION_EDIT_CONTAINER}`);
@@ -171,6 +189,8 @@ export function isSupportedGitHubEditor(
       ) === true;
     case 'discussion-thread':
       return isDiscussionThreadEditor(el);
+    case 'organization-new-discussion':
+      return isOrganizationNewDiscussionEditor(el);
     case 'organization-discussion-thread':
       return isOrganizationDiscussionEditor(el);
     case 'release-editor':
